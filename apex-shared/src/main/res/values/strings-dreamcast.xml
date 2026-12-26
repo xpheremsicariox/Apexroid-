@@ -15,12 +15,11 @@
     <string name="setting_flycast_per_content_vmus">VMU per game</string>
     <string name="setting_flycast_widescreen_cheats">Widescreen cheats</string>
     <string name="setting_flycast_widescreen_hack">Widescreen hack</string>
-    <string name="setting_flycast_skip_frame">Skip frame</string>
+    <string name="setting_flycast_skip_frame">Automatic frame skipping</string>
     <string name="setting_flycast_frame_skipping">Frame skipping</string>
     <string name="setting_flycast_gdrom_fast_loading">Fast GD-ROM loading</string>
     <string name="setting_flycast_analog_deadzone">Analog stick deadzone</string>
     <string name="setting_flycast_trigger_deadzone">Trigger deadzone</string>
     <string name="setting_flycast_digital_triggers">Digital triggers (touch L/R)</string>
-    <string name="setting_flycast_enable_purupuru">Rumble pack (Purupuru)</string>
-    <string name="setting_flycast_force_windows_ce">Force Windows CE mode</string>
+    <string name="setting_flycast_enable_purupuru">Controller 1 accessory (slot 2)</string>
 </resources>

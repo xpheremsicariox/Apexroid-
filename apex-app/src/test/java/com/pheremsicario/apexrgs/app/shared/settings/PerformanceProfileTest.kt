@@ -182,16 +182,17 @@ class PerformanceProfileTest {
     fun flycastProfilesUseNativeSpeedAndQualityResolution() {
         val dc = config(CoreID.FLYCAST)
         val fast = speed.configure(dc)
-        assertEquals("640x480", fast.option("flycast_internal_resolution"))
-        assertEquals("Per-Strip", fast.option("flycast_alpha_sorting"))
-        assertEquals("disabled", fast.option("flycast_enable_dsp"))
+        assertEquals("640x480", fast.option("reicast_internal_resolution"))
+        assertEquals("per-strip (fast, least accurate)", fast.option("reicast_alpha_sorting"))
+        assertEquals("some", fast.option("reicast_auto_skip_frame"))
+        assertEquals("disabled", fast.option("reicast_enable_dsp"))
         val mid = balanced.configure(dc)
-        assertEquals("640x480", mid.option("flycast_internal_resolution"))
-        assertEquals("Per-Triangle", mid.option("flycast_alpha_sorting"))
-        assertEquals("enabled", mid.option("flycast_enable_dsp"))
+        assertEquals("640x480", mid.option("reicast_internal_resolution"))
+        assertEquals("per-triangle (normal)", mid.option("reicast_alpha_sorting"))
+        assertEquals("enabled", mid.option("reicast_enable_dsp"))
         val pretty = quality.configure(dc)
-        assertEquals("1280x960", pretty.option("flycast_internal_resolution"))
-        assertEquals("8", pretty.option("flycast_anistropic_filtering"))
+        assertEquals("1280x960", pretty.option("reicast_internal_resolution"))
+        assertEquals("8", pretty.option("reicast_anisotropic_filtering"))
         assertEquals(
             "performance_profile_dreamcast",
             PerformanceProfile.preferenceKey(SystemID.DREAMCAST),

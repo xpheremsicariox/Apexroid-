@@ -434,7 +434,7 @@ object ApexSpecs {
      * it, A/B/X/Y diamond right (bottom A, right B, top Y, left X;
      * Flycast RetroPad mapping DC A=B, B=A, X=Y, Y=X), analog L/R
      * trigger pills top corners sending full digital pulls
-     * (flycast_digital_triggers), START bottom-center. No Select,
+     * (reicast_digital_triggers), START bottom-center. No Select,
      * no second stick, no C buttons -- the real pad has none.
      */
     private fun dreamcast(): List<ApexControl> =

@@ -7,6 +7,7 @@ import android.provider.DocumentsContract
 import androidx.leanback.preference.LeanbackPreferenceFragment
 import com.pheremsicario.apexrgs.lib.R
 import com.pheremsicario.apexrgs.lib.library.EntryPresence
+import com.pheremsicario.apexrgs.lib.library.SystemID
 import com.pheremsicario.apexrgs.lib.library.classifyDocumentProbe
 import com.pheremsicario.apexrgs.lib.library.db.entity.DataFile
 import com.pheremsicario.apexrgs.lib.library.db.entity.Game
@@ -256,7 +257,14 @@ class StorageAccessFrameworkProvider(
 
         val sources = listOf(main) + dataFiles.map { describeSource(it.fileUri, it.fileName, allowZip = false) }
         val cache = GameCache(File(context.cacheDir, SAF_CACHE_SUBFOLDER))
-        return RomFiles.Standard(cache.prepare(sources) { getInputStream(Uri.parse(it)) })
+        val open = { uri: String -> getInputStream(Uri.parse(uri)) }
+        val files =
+            if (game.systemId == SystemID.DREAMCAST.dbname && dataFiles.isNotEmpty()) {
+                cache.prepareDreamcast(sources, open = open)
+            } else {
+                cache.prepare(sources, open)
+            }
+        return RomFiles.Standard(files)
     }
 
     private fun describeSource(

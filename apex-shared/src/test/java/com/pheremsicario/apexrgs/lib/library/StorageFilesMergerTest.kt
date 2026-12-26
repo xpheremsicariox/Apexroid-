@@ -122,6 +122,21 @@ class StorageFilesMergerTest {
     }
 
     @Test
+    fun ambiguousTrackRequiresExactCase() {
+        val names = listOf("game.gdi", "Track.bin", "track.bin")
+
+        fun scan(track: String) =
+            StorageFilesMerger.groupFiles(names, { it }) {
+                "1\n1 0 4 2352 $track 0\n".byteInputStream()
+            }
+        assertEquals(listOf("Track.bin"), scan("Track.bin").groups["game.gdi"])
+        assertEquals(listOf("TRACK.BIN"), scan("TRACK.BIN").brokenManifests.single().missingReferences)
+        assertThrows(IOException::class.java) {
+            StorageFilesMerger.resolveManifest("gdi", "1\n1 0 4 2352 TRACK.BIN 0", names)
+        }
+    }
+
+    @Test
     fun brokenGdiIsReportedWithMissingTrack() {
         val result =
             StorageFilesMerger.groupFiles(listOf("game.gdi", "track01.bin"), { it }) {

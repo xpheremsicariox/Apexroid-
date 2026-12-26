@@ -3,6 +3,7 @@
 import hashlib
 import io
 import pathlib
+import re
 import subprocess
 import urllib.request
 import zipfile
@@ -49,6 +50,12 @@ def prepare_flycast():
         raise ValueError(
             "Flycast nightly changed from hash lock: " + digest +
             " (deliberate bump: update FLYCAST_SHA256/FLYCAST_SIZE + provenance)")
+    # Catch frontend key drift even when the binary itself still matches the lock.
+    options = ROOT / "apex-shared/src/main/java/com/pheremsicario/apexrgs/lib/core/FlycastOptions.kt"
+    keys = re.findall(r'const val \w+ = "((?:flycast|reicast)_\w+)"', options.read_text(encoding="utf-8"))
+    missing = [key for key in keys if key.encode() + b"\0" not in binary]
+    if not keys or missing:
+        raise ValueError("Check Flycast option keys against the pinned core: " + repr(missing))
     core_path.write_bytes(binary)
     symbols = subprocess.check_output(["readelf", "--dyn-syms", "--wide", str(core_path)], text=True)
     for symbol in ("retro_init", "retro_load_game", "retro_run", "retro_set_environment",

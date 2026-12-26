@@ -171,12 +171,12 @@ class ApexMenuCoreOptionsTest {
 
     @Test
     fun flycastOptionsClassifyAndRestartCorrectly() {
-        val hle = option("flycast_hle_bios", "HLE BIOS", "enabled")
-        val res = option("flycast_internal_resolution", "Internal resolution", "640x480")
-        val vmu = option("flycast_per_content_vmus", "VMU per game", "VMU A1")
-        val alpha = option("flycast_alpha_sorting", "Alpha sorting", "Per-Strip")
-        val deadzone = option("flycast_analog_stick_deadzone", "Analog stick deadzone", "15")
-        val purupuru = option("flycast_enable_purupuru", "Rumble pack", "enabled")
+        val hle = option("reicast_hle_bios", "HLE BIOS", "enabled")
+        val res = option("reicast_internal_resolution", "Internal resolution", "640x480")
+        val vmu = option("reicast_per_content_vmus", "VMU per game", "VMU A1")
+        val alpha = option("reicast_alpha_sorting", "Alpha sorting", "per-strip (fast, least accurate)")
+        val deadzone = option("reicast_analog_stick_deadzone", "Analog stick deadzone", "15%")
+        val purupuru = option("reicast_device_port1_slot2", "Controller 1 accessory", "Purupuru")
         assertTrue(ApexMenuCoreOptions.isRestartRequired(hle))
         assertTrue(ApexMenuCoreOptions.isRestartRequired(res))
         assertTrue(ApexMenuCoreOptions.isRestartRequired(vmu))

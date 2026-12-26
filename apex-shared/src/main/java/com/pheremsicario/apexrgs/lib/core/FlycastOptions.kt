@@ -3,7 +3,7 @@ package com.pheremsicario.apexrgs.lib.core
 /**
  * Curated Flycast (Dreamcast) core-option knowledge.
  *
- * Keys/values verified against libretro Flycast documentation.
+ * Keys/values verified against the pinned ARM64 Flycast option table.
  * Consumers must render/push only variables the running core
  * actually returned; this object supplies titles, help, restart
  * classification, value validation and profile defaults.
@@ -11,35 +11,33 @@ package com.pheremsicario.apexrgs.lib.core
  * no option here enables them.
  */
 object FlycastOptions {
-    const val HLE_BIOS = "flycast_hle_bios"
-    const val INTERNAL_RESOLUTION = "flycast_internal_resolution"
-    const val THREADED_RENDERING = "flycast_threaded_rendering"
-    const val WIDESCREEN_CHEATS = "flycast_widescreen_cheats"
-    const val REGION = "flycast_region"
-    const val LANGUAGE = "flycast_language"
-    const val CABLE_TYPE = "flycast_cable_type"
-    const val BROADCAST = "flycast_broadcast"
-    const val PER_CONTENT_VMUS = "flycast_per_content_vmus"
-    const val ALPHA_SORTING = "flycast_alpha_sorting"
+    const val HLE_BIOS = "reicast_hle_bios"
+    const val INTERNAL_RESOLUTION = "reicast_internal_resolution"
+    const val THREADED_RENDERING = "reicast_threaded_rendering"
+    const val WIDESCREEN_CHEATS = "reicast_widescreen_cheats"
+    const val REGION = "reicast_region"
+    const val LANGUAGE = "reicast_language"
+    const val CABLE_TYPE = "reicast_cable_type"
+    const val BROADCAST = "reicast_broadcast"
+    const val PER_CONTENT_VMUS = "reicast_per_content_vmus"
+    const val ALPHA_SORTING = "reicast_alpha_sorting"
 
-    // Upstream key is misspelled "anistropic"; keep it exact.
-    const val ANISOTROPIC = "flycast_anistropic_filtering"
-    const val ENABLE_DSP = "flycast_enable_dsp"
-    const val SKIP_FRAME = "flycast_skip_frame"
-    const val FRAME_SKIPPING = "flycast_frame_skipping"
-    const val GDROM_FAST_LOADING = "flycast_gdrom_fast_loading"
-    const val WIDESCREEN_HACK = "flycast_widescreen_hack"
-    const val ANALOG_DEADZONE = "flycast_analog_stick_deadzone"
-    const val TRIGGER_DEADZONE = "flycast_trigger_deadzone"
-    const val DIGITAL_TRIGGERS = "flycast_digital_triggers"
-    const val ENABLE_PURUPURU = "flycast_enable_purupuru"
-    const val FORCE_WINDOWS_CE = "flycast_force_windows_ce_mode"
+    const val ANISOTROPIC = "reicast_anisotropic_filtering"
+    const val ENABLE_DSP = "reicast_enable_dsp"
+    const val SKIP_FRAME = "reicast_auto_skip_frame"
+    const val FRAME_SKIPPING = "reicast_frame_skipping"
+    const val GDROM_FAST_LOADING = "reicast_gdrom_fast_loading"
+    const val WIDESCREEN_HACK = "reicast_widescreen_hack"
+    const val ANALOG_DEADZONE = "reicast_analog_stick_deadzone"
+    const val TRIGGER_DEADZONE = "reicast_trigger_deadzone"
+    const val DIGITAL_TRIGGERS = "reicast_digital_triggers"
+    const val PORT1_SLOT2 = "reicast_device_port1_slot2"
 
-    /** VMU screen overlay keys: flycast_vmu{1..4}_screen_*. */
-    fun isVmuScreenKey(key: String): Boolean = Regex("flycast_vmu[1-4]_screen_.*").matches(key)
+    /** VMU screen overlay keys: reicast_vmu{1..4}_screen_*. */
+    fun isVmuScreenKey(key: String): Boolean = Regex("reicast_vmu[1-4]_screen_.*").matches(key)
 
     fun isControllerKey(key: String): Boolean =
-        key in setOf(ANALOG_DEADZONE, TRIGGER_DEADZONE, DIGITAL_TRIGGERS, ENABLE_PURUPURU) ||
+        key in setOf(ANALOG_DEADZONE, TRIGGER_DEADZONE, DIGITAL_TRIGGERS, PORT1_SLOT2) ||
             isVmuScreenKey(key)
 
     /**
@@ -58,6 +56,7 @@ object FlycastOptions {
             CABLE_TYPE,
             BROADCAST,
             PER_CONTENT_VMUS,
+            PORT1_SLOT2,
         )
 
     fun isRestartRequired(key: String): Boolean = key in restartRequiredKeys
@@ -76,15 +75,14 @@ object FlycastOptions {
             ALPHA_SORTING to "Alpha sorting",
             ANISOTROPIC to "Anisotropic filtering",
             ENABLE_DSP to "DSP audio",
-            SKIP_FRAME to "Skip frame",
+            SKIP_FRAME to "Automatic frame skipping",
             FRAME_SKIPPING to "Frame skipping",
             GDROM_FAST_LOADING to "Fast GD-ROM loading",
             WIDESCREEN_HACK to "Widescreen hack",
             ANALOG_DEADZONE to "Analog stick deadzone",
             TRIGGER_DEADZONE to "Trigger deadzone",
             DIGITAL_TRIGGERS to "Digital triggers (touch L/R)",
-            ENABLE_PURUPURU to "Rumble pack (Purupuru)",
-            FORCE_WINDOWS_CE to "Force Windows CE mode",
+            PORT1_SLOT2 to "Controller 1 accessory (slot 2)",
         )
 
     fun curatedTitle(key: String): String? =
@@ -120,7 +118,7 @@ object FlycastOptions {
             key == DIGITAL_TRIGGERS ->
                 "Touch L/R send full trigger pulls. Racing games cannot feather " +
                     "the triggers with touch controls yet."
-            key == ENABLE_PURUPURU -> "Needs a game with rumble-pack support."
+            key == PORT1_SLOT2 -> "Choose Purupuru for rumble, VMU for memory or None. Applies next start."
             isVmuScreenKey(key) -> "Shows the VMU LCD on screen. Off by default."
             isRestartRequired(key) -> "Applies next start."
             else -> null
@@ -151,14 +149,25 @@ object FlycastOptions {
         return clean
     }
 
-    /**
-     * Map saved/menu values to the exact strings the core checks.
-     * Alpha sorting advertised values carry parentheticals; the
-     * earlier Per-Strip/Per-Triangle/Per-Pixel labels never matched.
-     * Digital triggers and Purupuru advertise Off/On but the core
-     * compares against the literal "enabled", so On must become
-     * enabled and Off disabled before load or live push.
-     */
+    /** Explicit core keys take precedence over preferences saved by earlier Dreamcast builds. */
+    internal fun migrateKeys(saved: Map<String, String>): Map<String, String> {
+        val current = saved.filterKeys { !it.startsWith("flycast_") }.toMutableMap()
+        for ((key, value) in saved) {
+            if (!key.startsWith("flycast_")) continue
+            val target =
+                when (key) {
+                    "flycast_anistropic_filtering" -> ANISOTROPIC
+                    "flycast_skip_frame" -> SKIP_FRAME
+                    "flycast_enable_purupuru" -> PORT1_SLOT2
+                    "flycast_force_windows_ce_mode" -> continue
+                    else -> "reicast_" + key.removePrefix("flycast_")
+                }
+            current.getOrPut(target) { value }
+        }
+        return current
+    }
+
+    /** Translate legacy display labels and switches to the core's raw option values. */
     fun normalizeForCore(
         key: String,
         value: String,
@@ -171,7 +180,19 @@ object FlycastOptions {
                     "Per-Pixel" -> ALPHA_PER_PIXEL
                     else -> value
                 }
-            DIGITAL_TRIGGERS, ENABLE_PURUPURU ->
+            SKIP_FRAME ->
+                when (value) {
+                    "enabled", "On" -> "some"
+                    "Off" -> "disabled"
+                    else -> value
+                }
+            PORT1_SLOT2 ->
+                when (value) {
+                    "enabled", "On" -> "Purupuru"
+                    "disabled", "Off" -> "None"
+                    else -> value
+                }
+            DIGITAL_TRIGGERS ->
                 when (value) {
                     "On" -> "enabled"
                     "Off" -> "disabled"
@@ -191,13 +212,15 @@ object FlycastOptions {
         when (key) {
             HLE_BIOS, THREADED_RENDERING, WIDESCREEN_CHEATS, ENABLE_DSP,
             GDROM_FAST_LOADING, WIDESCREEN_HACK, DIGITAL_TRIGGERS,
-            ENABLE_PURUPURU, FORCE_WINDOWS_CE,
             -> value in setOf("enabled", "disabled")
             INTERNAL_RESOLUTION ->
                 Regex("\\d{3,4}x\\d{3,4}").matches(value)
             PER_CONTENT_VMUS -> value in setOf("disabled", "VMU A1", "All VMUs")
             ALPHA_SORTING -> value in setOf(ALPHA_PER_STRIP, ALPHA_PER_TRIANGLE, ALPHA_PER_PIXEL)
-            ANISOTROPIC -> value in setOf("2", "4", "8", "16")
+            ANISOTROPIC -> value in setOf("off", "2", "4", "8", "16")
+            PORT1_SLOT2 -> value in setOf("VMU", "Purupuru", "None")
+            SKIP_FRAME -> value in setOf("disabled", "some", "more")
+            FRAME_SKIPPING -> value in setOf("disabled", "1", "2", "3", "4", "5", "6")
             else -> true
         }
 
@@ -221,7 +244,7 @@ object FlycastOptions {
                         ANISOTROPIC to "2",
                         ENABLE_DSP to "disabled",
                         THREADED_RENDERING to "enabled",
-                        SKIP_FRAME to "enabled",
+                        SKIP_FRAME to "some",
                     )
                 Profile.BALANCED ->
                     listOf(

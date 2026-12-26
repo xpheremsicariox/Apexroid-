@@ -100,8 +100,11 @@ object StorageFilesMerger {
             val consumed = mutableSetOf<T>()
             for (manifest in manifests) {
                 val references = readReferences(extension, open(manifest))
-                val missing =
-                    references.filter { normalizeReference(it) !in byNormalizedName }
+                val resolved =
+                    references.associateWith { reference ->
+                        resolveSibling(reference, byNormalizedName, nameOf)
+                    }
+                val missing = resolved.filterValues { it == null }.keys.toList()
                 if (missing.isNotEmpty()) {
                     // Broken manifest: report it, keep any playable
                     // referenced disc visible on its own.
@@ -109,8 +112,7 @@ object StorageFilesMerger {
                     consumed.add(manifest)
                     continue
                 }
-                val members =
-                    references.flatMap { byNormalizedName[normalizeReference(it)].orEmpty() }
+                val members = resolved.values.filterNotNull().distinct()
                 consumed.addAll(members)
                 groups[manifest] = members.flatMap { listOf(it) + groups[it].orEmpty() }
             }
@@ -120,14 +122,24 @@ object StorageFilesMerger {
     }
 
     /** Basename only, either slash, case-insensitive, no quotes. */
-    internal fun normalizeReference(reference: String): String =
+    internal fun normalizeReference(reference: String): String = basename(reference).lowercase()
+
+    private fun basename(reference: String): String =
         reference
             .trim()
             .trim('"')
             .substringAfterLast('/')
             .substringAfterLast('\\')
             .trim()
-            .lowercase()
+
+    private fun <T> resolveSibling(
+        reference: String,
+        siblings: Map<String, List<T>>,
+        nameOf: (T) -> String,
+    ): T? {
+        val matches = siblings[normalizeReference(reference)].orEmpty()
+        return matches.singleOrNull() ?: matches.singleOrNull { nameOf(it) == basename(reference) }
+    }
 
     private fun readReferences(
         extension: String,
@@ -135,17 +147,48 @@ object StorageFilesMerger {
     ): List<String> {
         // An unreadable manifest is not an empty one. Never overwrite known tracks on a read failure.
         val lines = input?.readLines() ?: throw IOException("Cannot open game manifest")
-        val names =
-            lines.mapNotNull { line ->
-                val text = line.removePrefix("\uFEFF").trim()
-                if (extension == "cue") {
-                    cueFile.find(text)?.let { it.groupValues[1].ifEmpty { it.groupValues[2] } }
-                } else if (extension == "gdi") {
-                    gdiFile.find(text)?.let { it.groupValues[1].ifEmpty { it.groupValues[2] } }
-                } else {
-                    text.takeUnless { it.isBlank() || it.startsWith("#") }
+        return lines.mapNotNull { line ->
+            val text = line.removePrefix("\uFEFF")
+            referenceRange(extension, text)?.let { text.substring(it).trim('"') }
+        }.distinct()
+    }
+
+    /** The exact path field, shared by the library scanner and the Flycast cache. */
+    private fun referenceRange(
+        extension: String,
+        line: String,
+    ): IntRange? {
+        val pattern =
+            when (extension) {
+                "cue" -> cueFile
+                "gdi" -> gdiFile
+                "m3u" -> {
+                    val text = line.trim()
+                    if (text.isEmpty() || text.startsWith('#')) return null
+                    val start = line.indexOf(text)
+                    return start until start + text.length
                 }
+                else -> return null
             }
-        return names.distinct()
+        val groups = pattern.matchEntire(line)?.groups ?: return null
+        return (groups[1] ?: groups[2])?.range
+    }
+
+    /** Only substitute paths with actual sibling names. Never use a manifest path as a destination. */
+    internal fun resolveManifest(
+        extension: String,
+        contents: String,
+        names: List<String>,
+    ): String {
+        val siblings = names.groupBy(::normalizeReference)
+        return Regex("""[^\r\n]+""").replace(contents.removePrefix("\uFEFF")) { match ->
+            val line = match.value
+            val range = referenceRange(extension, line) ?: return@replace line
+            val reference = line.substring(range)
+            val name =
+                resolveSibling(reference, siblings) { it }
+                    ?: throw IOException("Missing or ambiguous disc file: $reference")
+            line.replaceRange(range, name)
+        }
     }
 }

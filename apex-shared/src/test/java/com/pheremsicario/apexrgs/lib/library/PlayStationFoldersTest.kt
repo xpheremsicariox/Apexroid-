@@ -55,11 +55,11 @@ class PlayStationFoldersTest {
         assertEquals(4, config.controllerConfigs.size)
         assertEquals(
             "enabled",
-            config.defaultSettings.single { it.key == "flycast_hle_bios" }.value,
+            config.defaultSettings.single { it.key == "reicast_hle_bios" }.value,
         )
         assertEquals(
             "VMU A1",
-            config.defaultSettings.single { it.key == "flycast_per_content_vmus" }.value,
+            config.defaultSettings.single { it.key == "reicast_per_content_vmus" }.value,
         )
     }
 

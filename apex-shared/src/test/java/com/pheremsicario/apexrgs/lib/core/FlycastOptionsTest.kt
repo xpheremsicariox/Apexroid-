@@ -27,8 +27,8 @@ class FlycastOptionsTest {
                     FlycastOptions.PER_CONTENT_VMUS to "VMU A1",
                     FlycastOptions.ALPHA_SORTING to "Per-Triangle",
                     FlycastOptions.DIGITAL_TRIGGERS to "On",
-                    FlycastOptions.ENABLE_PURUPURU to "Off",
-                    "flycast_future_option" to "whatever",
+                    FlycastOptions.PORT1_SLOT2 to "Off",
+                    "reicast_future_option" to "whatever",
                 ),
                 defaults = mapOf(FlycastOptions.HLE_BIOS to "enabled"),
             )
@@ -38,10 +38,36 @@ class FlycastOptionsTest {
             clean[FlycastOptions.ALPHA_SORTING],
         )
         assertEquals("enabled", clean[FlycastOptions.DIGITAL_TRIGGERS])
-        assertEquals("disabled", clean[FlycastOptions.ENABLE_PURUPURU])
+        assertEquals("None", clean[FlycastOptions.PORT1_SLOT2])
         assertFalse(FlycastOptions.INTERNAL_RESOLUTION in clean)
         assertEquals("VMU A1", clean[FlycastOptions.PER_CONTENT_VMUS])
-        assertEquals("whatever", clean["flycast_future_option"])
+        assertEquals("whatever", clean["reicast_future_option"])
+    }
+
+    @Test
+    fun migrateSavedOptionsBeforeMergingWithProfileDefaults() {
+        val saved =
+            mapOf(
+                "reicast_hle_bios" to "disabled",
+                "flycast_hle_bios" to "enabled",
+                "flycast_alpha_sorting" to "Per-Pixel",
+                "flycast_anistropic_filtering" to "off",
+                "flycast_skip_frame" to "enabled",
+                "flycast_enable_purupuru" to "disabled",
+                "flycast_force_windows_ce_mode" to "enabled",
+            )
+        val defaults = mapOf("reicast_anisotropic_filtering" to "4", "reicast_hle_bios" to "enabled")
+        val clean = FlycastOptions.sanitize(defaults + FlycastOptions.migrateKeys(saved), defaults)
+        assertEquals(
+            mapOf(
+                "reicast_hle_bios" to "disabled",
+                "reicast_alpha_sorting" to "per-pixel (accurate)",
+                "reicast_anisotropic_filtering" to "off",
+                "reicast_auto_skip_frame" to "some",
+                "reicast_device_port1_slot2" to "None",
+            ),
+            clean,
+        )
     }
 
     @Test
@@ -86,8 +112,8 @@ class FlycastOptionsTest {
             FlycastOptions.normalizeForCore(FlycastOptions.DIGITAL_TRIGGERS, "On"),
         )
         assertEquals(
-            "disabled",
-            FlycastOptions.normalizeForCore(FlycastOptions.ENABLE_PURUPURU, "Off"),
+            "None",
+            FlycastOptions.normalizeForCore(FlycastOptions.PORT1_SLOT2, "Off"),
         )
         assertEquals(
             "enabled",
@@ -98,12 +124,12 @@ class FlycastOptionsTest {
     @Test
     fun controllerAndVmuScreenKeysClassify() {
         assertTrue(FlycastOptions.isControllerKey(FlycastOptions.ANALOG_DEADZONE))
-        assertTrue(FlycastOptions.isControllerKey("flycast_vmu1_screen_display"))
-        assertTrue(FlycastOptions.isVmuScreenKey("flycast_vmu4_screen_opacity"))
-        assertFalse(FlycastOptions.isVmuScreenKey("flycast_vmu5_screen_display"))
+        assertTrue(FlycastOptions.isControllerKey("reicast_vmu1_screen_display"))
+        assertTrue(FlycastOptions.isVmuScreenKey("reicast_vmu4_screen_opacity"))
+        assertFalse(FlycastOptions.isVmuScreenKey("reicast_vmu5_screen_display"))
         assertEquals(
             "VMU screen overlay",
-            FlycastOptions.curatedTitle("flycast_vmu2_screen_size"),
+            FlycastOptions.curatedTitle("reicast_vmu2_screen_size_mult"),
         )
     }
 }

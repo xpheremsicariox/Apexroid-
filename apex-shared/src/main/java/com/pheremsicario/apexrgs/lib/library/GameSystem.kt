@@ -23,6 +23,7 @@ import androidx.annotation.StringRes
 import com.pheremsicario.apexrgs.lib.R
 import com.pheremsicario.apexrgs.lib.controller.ControllerConfig
 import com.pheremsicario.apexrgs.lib.core.CoreVariable
+import com.pheremsicario.apexrgs.lib.core.FlycastOptions
 import com.pheremsicario.apexrgs.touchinput.radial.settings.TouchControllerID
 import java.util.Locale
 
@@ -142,77 +143,73 @@ data class GameSystem(
                 // purupuru rumble on. Explicit options win.
                 defaultSettings =
                     listOf(
-                        CoreVariable("flycast_hle_bios", "enabled"),
-                        CoreVariable("flycast_per_content_vmus", "VMU A1"),
-                        CoreVariable("flycast_digital_triggers", "enabled"),
-                        CoreVariable("flycast_enable_purupuru", "enabled"),
-                        CoreVariable("flycast_internal_resolution", "640x480"),
-                        CoreVariable("flycast_threaded_rendering", "enabled"),
+                        CoreVariable(FlycastOptions.HLE_BIOS, "enabled"),
+                        CoreVariable(FlycastOptions.PER_CONTENT_VMUS, "VMU A1"),
+                        CoreVariable(FlycastOptions.DIGITAL_TRIGGERS, "enabled"),
+                        CoreVariable(FlycastOptions.PORT1_SLOT2, "Purupuru"),
+                        CoreVariable(FlycastOptions.INTERNAL_RESOLUTION, "640x480"),
+                        CoreVariable(FlycastOptions.THREADED_RENDERING, "enabled"),
                     ),
                 exposedSettings =
                     listOf(
-                        ExposedSetting("flycast_hle_bios", R.string.setting_flycast_hle_bios),
+                        ExposedSetting(FlycastOptions.HLE_BIOS, R.string.setting_flycast_hle_bios),
                         ExposedSetting(
-                            "flycast_internal_resolution",
+                            FlycastOptions.INTERNAL_RESOLUTION,
                             R.string.setting_flycast_internal_resolution,
                         ),
-                        ExposedSetting("flycast_alpha_sorting", R.string.setting_flycast_alpha_sorting),
+                        ExposedSetting(FlycastOptions.ALPHA_SORTING, R.string.setting_flycast_alpha_sorting),
                         ExposedSetting(
-                            "flycast_anistropic_filtering",
+                            FlycastOptions.ANISOTROPIC,
                             R.string.setting_flycast_anisotropic,
                         ),
-                        ExposedSetting("flycast_enable_dsp", R.string.setting_flycast_enable_dsp),
+                        ExposedSetting(FlycastOptions.ENABLE_DSP, R.string.setting_flycast_enable_dsp),
                         ExposedSetting(
-                            "flycast_threaded_rendering",
+                            FlycastOptions.THREADED_RENDERING,
                             R.string.setting_flycast_threaded_rendering,
                         ),
                     ),
                 exposedAdvancedSettings =
                     listOf(
-                        ExposedSetting("flycast_region", R.string.setting_flycast_region),
-                        ExposedSetting("flycast_language", R.string.setting_flycast_language),
-                        ExposedSetting("flycast_cable_type", R.string.setting_flycast_cable_type),
-                        ExposedSetting("flycast_broadcast", R.string.setting_flycast_broadcast),
+                        ExposedSetting(FlycastOptions.REGION, R.string.setting_flycast_region),
+                        ExposedSetting(FlycastOptions.LANGUAGE, R.string.setting_flycast_language),
+                        ExposedSetting(FlycastOptions.CABLE_TYPE, R.string.setting_flycast_cable_type),
+                        ExposedSetting(FlycastOptions.BROADCAST, R.string.setting_flycast_broadcast),
                         ExposedSetting(
-                            "flycast_per_content_vmus",
+                            FlycastOptions.PER_CONTENT_VMUS,
                             R.string.setting_flycast_per_content_vmus,
                         ),
                         ExposedSetting(
-                            "flycast_widescreen_cheats",
+                            FlycastOptions.WIDESCREEN_CHEATS,
                             R.string.setting_flycast_widescreen_cheats,
                         ),
                         ExposedSetting(
-                            "flycast_widescreen_hack",
+                            FlycastOptions.WIDESCREEN_HACK,
                             R.string.setting_flycast_widescreen_hack,
                         ),
-                        ExposedSetting("flycast_skip_frame", R.string.setting_flycast_skip_frame),
+                        ExposedSetting(FlycastOptions.SKIP_FRAME, R.string.setting_flycast_skip_frame),
                         ExposedSetting(
-                            "flycast_frame_skipping",
+                            FlycastOptions.FRAME_SKIPPING,
                             R.string.setting_flycast_frame_skipping,
                         ),
                         ExposedSetting(
-                            "flycast_gdrom_fast_loading",
+                            FlycastOptions.GDROM_FAST_LOADING,
                             R.string.setting_flycast_gdrom_fast_loading,
                         ),
                         ExposedSetting(
-                            "flycast_analog_stick_deadzone",
+                            FlycastOptions.ANALOG_DEADZONE,
                             R.string.setting_flycast_analog_deadzone,
                         ),
                         ExposedSetting(
-                            "flycast_trigger_deadzone",
+                            FlycastOptions.TRIGGER_DEADZONE,
                             R.string.setting_flycast_trigger_deadzone,
                         ),
                         ExposedSetting(
-                            "flycast_digital_triggers",
+                            FlycastOptions.DIGITAL_TRIGGERS,
                             R.string.setting_flycast_digital_triggers,
                         ),
                         ExposedSetting(
-                            "flycast_enable_purupuru",
+                            FlycastOptions.PORT1_SLOT2,
                             R.string.setting_flycast_enable_purupuru,
-                        ),
-                        ExposedSetting(
-                            "flycast_force_windows_ce_mode",
-                            R.string.setting_flycast_force_windows_ce,
                         ),
                     ),
                 statesSupported = true,

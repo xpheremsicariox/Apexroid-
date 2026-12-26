@@ -312,8 +312,7 @@ object ApexMenuCoreOptions {
                 option.key == FlycastOptions.ENABLE_DSP ||
                 option.key == FlycastOptions.SKIP_FRAME ||
                 option.key == FlycastOptions.FRAME_SKIPPING ||
-                option.key == FlycastOptions.GDROM_FAST_LOADING ||
-                option.key == FlycastOptions.FORCE_WINDOWS_CE -> ApexFixGroup.SOFTWARE
+                option.key == FlycastOptions.GDROM_FAST_LOADING -> ApexFixGroup.SOFTWARE
             // Analog axis / stick / rumble options belong with the
             // controller, never under Display just because their key
             // contains "scale" (PPSSPP Analog Axis Scale did).

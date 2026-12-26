@@ -29,6 +29,7 @@ import com.pheremsicario.apexrgs.common.coroutines.launchOnState
 import com.pheremsicario.apexrgs.common.view.disableTouchEvents
 import com.pheremsicario.apexrgs.lib.core.CoreVariable
 import com.pheremsicario.apexrgs.lib.core.CoreVariablesManager
+import com.pheremsicario.apexrgs.lib.core.FlycastOptions
 import com.pheremsicario.apexrgs.lib.game.GameLoader
 import com.pheremsicario.apexrgs.lib.game.GameLoaderError
 import com.pheremsicario.apexrgs.lib.game.GameLoaderException
@@ -706,7 +707,16 @@ class GameViewModelRetroGameView(
             // cv_psx_*pad1type would revert the pad on resume.
             val options =
                 coreVariablesManager.getOptionsForCore(system.id, sessionCoreConfig, gameKey)
-            updateCoreVariables(options)
+            // A resume after closing the menu must respect "Applies next start".
+            if (system.id == SystemID.DREAMCAST) {
+                val changed =
+                    options.filterNot {
+                        FlycastOptions.isRestartRequired(it.key) || it in lastAppliedVariables.orEmpty()
+                    }
+                pushCoreVariables(changed)
+            } else {
+                updateCoreVariables(options)
+            }
         } catch (e: Exception) {
             Timber.e(e)
         }

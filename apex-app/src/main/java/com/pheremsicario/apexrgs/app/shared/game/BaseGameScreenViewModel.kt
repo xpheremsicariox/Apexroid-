@@ -678,9 +678,7 @@ class BaseGameScreenViewModel(
         ) {
             viewModelScope.launch(Dispatchers.IO) {
                 runCatching {
-                    // Flycast advertises Off/On for digital triggers
-                    // and Purupuru but checks the literal "enabled";
-                    // push the core string, keep the menu value saved.
+                    // Use the same raw Flycast values on live updates and launch.
                     val pushed =
                         if (system.id == SystemID.DREAMCAST) {
                             FlycastOptions.normalizeForCore(key, value)
