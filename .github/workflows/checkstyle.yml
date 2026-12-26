@@ -63,7 +63,7 @@ jobs:
     - name: Check bundled native cores in the signed APK
       run: |
         set -eo pipefail
-        for core in pcsx_rearmed ppsspp play dolphin; do
+        for core in pcsx_rearmed ppsspp play dolphin flycast; do
           library="lib/arm64-v8a/lib${core}_libretro_android.so"
           unzip -p "$RUNNER_TEMP/ApexRGS-debug.apk" "$library" > "$RUNNER_TEMP/$core.so"
           readelf -h "$RUNNER_TEMP/$core.so" | grep 'Machine:.*AArch64'
@@ -80,7 +80,7 @@ jobs:
         unzip -t "$RUNNER_TEMP/ApexRGS-debug.apk" \
           assets/licenses/NOTICE.txt assets/licenses/ApexRGS-GPLv3.txt \
           assets/licenses/LibretroDroid-GPLv3.txt assets/licenses/Play.txt \
-          assets/licenses/Dolphin-COPYING.txt assets/licenses/Genesis-Plus-GX.txt \
+          assets/licenses/Dolphin-COPYING.txt assets/licenses/Flycast-GPLv2.txt assets/licenses/Genesis-Plus-GX.txt \
           assets/licenses/Snes9x.txt assets/licenses/FinalBurn-Neo.txt \
           assets/licenses/MAME-2003-Plus.txt assets/licenses/Legacy-dependency-notices.txt
 

@@ -2,6 +2,7 @@ package com.pheremsicario.apexrgs.app.shared.settings
 
 import com.pheremsicario.apexrgs.R
 import com.pheremsicario.apexrgs.lib.core.CoreVariable
+import com.pheremsicario.apexrgs.lib.core.FlycastOptions
 import com.pheremsicario.apexrgs.lib.core.PcsxRearmedOptions
 import com.pheremsicario.apexrgs.lib.library.CoreID
 import com.pheremsicario.apexrgs.lib.library.SystemCoreConfig
@@ -38,6 +39,8 @@ enum class PerformanceProfile(
             // options still win in CoreVariablesManager.
             CoreID.PCSX_REARMED ->
                 PcsxRearmedOptions.profileDefaults(PcsxRearmedOptions.Profile.BALANCED)
+            CoreID.FLYCAST ->
+                FlycastOptions.profileDefaults(FlycastOptions.Profile.BALANCED)
             else -> emptyList()
         }
 
@@ -45,6 +48,8 @@ enum class PerformanceProfile(
         when (core) {
             CoreID.PCSX_REARMED ->
                 PcsxRearmedOptions.profileDefaults(PcsxRearmedOptions.Profile.SPEED)
+            CoreID.FLYCAST ->
+                FlycastOptions.profileDefaults(FlycastOptions.Profile.SPEED)
             CoreID.MUPEN64_PLUS_NEXT ->
                 listOf(
                     CoreVariable("mupen64plus-43screensize", "320x240"),
@@ -79,6 +84,8 @@ enum class PerformanceProfile(
         when (core) {
             CoreID.PCSX_REARMED ->
                 PcsxRearmedOptions.profileDefaults(PcsxRearmedOptions.Profile.QUALITY)
+            CoreID.FLYCAST ->
+                FlycastOptions.profileDefaults(FlycastOptions.Profile.QUALITY)
             CoreID.MUPEN64_PLUS_NEXT -> listOf(CoreVariable("mupen64plus-43screensize", "640x480"))
             CoreID.PPSSPP -> listOf(CoreVariable("ppsspp_internal_resolution", "960x544"))
             CoreID.DESMUME -> listOf(CoreVariable("desmume_frameskip", "0"))
@@ -97,6 +104,7 @@ enum class PerformanceProfile(
                 SystemID.NINTENDO_3DS,
                 SystemID.GAMECUBE,
                 SystemID.PS2,
+                SystemID.DREAMCAST,
             )
 
         fun preferenceKey(system: SystemID) = "performance_profile_${system.dbname}"

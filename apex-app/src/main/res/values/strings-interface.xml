@@ -72,4 +72,5 @@
     <string name="controller_label_dos">Keyboard / mouse</string>
     <string name="controller_label_3ds">Nintendo 3DS controls</string>
     <string name="controller_label_gamecube">GameCube controller</string>
+    <string name="controller_label_dreamcast">Dreamcast controller</string>
 </resources>

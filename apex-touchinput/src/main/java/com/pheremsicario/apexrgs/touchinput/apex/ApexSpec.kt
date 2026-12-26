@@ -94,6 +94,7 @@ object ApexSpecs {
             TouchControllerID.PSP -> psp()
             TouchControllerID.N64 -> n64()
             TouchControllerID.GAMECUBE -> gameCube()
+            TouchControllerID.DREAMCAST -> dreamcast()
             TouchControllerID.NINTENDO_3DS -> nintendo3ds()
             TouchControllerID.GENESIS_3 -> genesis(six = false)
             TouchControllerID.GENESIS_6 -> genesis(six = true)
@@ -424,6 +425,36 @@ object ApexSpecs {
             add(btn("r", "R", KeyEvent.KEYCODE_BUTTON_R2, 0.92f, 0.20f, size = 58f))
             // Z sits left of the face diamond, clear of X (top button).
             add(btn("z", "Z", KeyEvent.KEYCODE_BUTTON_R1, 0.80f, 0.28f, size = 46f))
+            add(btn("start", "START", KeyEvent.KEYCODE_BUTTON_START, 0.50f, 0.93f, size = 50f))
+            add(menu())
+        }
+
+    /**
+     * Dreamcast pad: analog stick top-left, separated D-pad below
+     * it, A/B/X/Y diamond right (bottom A, right B, top Y, left X;
+     * Flycast RetroPad mapping DC A=B, B=A, X=Y, Y=X), analog L/R
+     * trigger pills top corners sending full digital pulls
+     * (reicast_digital_triggers), START bottom-center. No Select,
+     * no second stick, no C buttons -- the real pad has none.
+     */
+    private fun dreamcast(): List<ApexControl> =
+        buildList {
+            add(stick("analog", "Analog stick", ApexMotionSource.LEFT_STICK, 0.11f, 0.42f, size = 112f))
+            add(dpad(y = 0.76f, size = 112f))
+            addAll(
+                faceDiamond(
+                    "B",
+                    "A",
+                    "Y",
+                    "X",
+                    centerX = 0.875f,
+                    centerY = 0.55f,
+                    spacingDp = 58f,
+                    size = 56f,
+                ),
+            )
+            add(btn("l", "L", KeyEvent.KEYCODE_BUTTON_L2, 0.07f, 0.13f, size = 56f))
+            add(btn("r", "R", KeyEvent.KEYCODE_BUTTON_R2, 0.93f, 0.13f, size = 56f))
             add(btn("start", "START", KeyEvent.KEYCODE_BUTTON_START, 0.50f, 0.93f, size = 50f))
             add(menu())
         }

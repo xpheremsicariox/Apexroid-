@@ -3,6 +3,7 @@ package com.pheremsicario.apexrgs.lib.storage.local
 import com.pheremsicario.apexrgs.common.kotlin.toHexString
 import com.pheremsicario.apexrgs.lib.game.GameLoaderError
 import com.pheremsicario.apexrgs.lib.game.GameLoaderException
+import com.pheremsicario.apexrgs.lib.library.StorageFilesMerger
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -21,8 +22,55 @@ internal data class RomSource(
 
 /** Keep each game's files together so playlists and cue sheets still resolve their relative tracks. */
 internal class GameCache(private val root: File) {
+    /** Flycast opens relative paths itself. Repair only staged manifests, never the player's originals. */
+    fun prepareDreamcast(
+        sources: List<RomSource>,
+        localFiles: List<File>? = null,
+        open: (String) -> InputStream?,
+    ): List<File> {
+        val files = sources.distinct()
+        val names = files.map { it.name }
+        val manifests = mutableMapOf<String, ByteArray>()
+        var changed = false
+        for (source in files) {
+            val extension = source.name.substringAfterLast('.', "").lowercase()
+            if (extension !in setOf("gdi", "cue", "m3u") || source.zipped || source.sevenZip) continue
+            if (source.size > MAX_MANIFEST_SIZE) throw IOException("Disc manifest too large")
+            val original =
+                open(source.uri)?.use { input ->
+                    val bytes = ByteArray(MAX_MANIFEST_SIZE + 1)
+                    val count = input.readBytesBounded(bytes)
+                    if (count > MAX_MANIFEST_SIZE || !source.validLength(count.toLong())) {
+                        throw IOException("Invalid disc manifest size")
+                    }
+                    String(bytes, 0, count, Charsets.UTF_8)
+                } ?: throw IOException("Cannot open disc manifest")
+            val resolved = StorageFilesMerger.resolveManifest(extension, original, names)
+            if (resolved != original) changed = true
+            manifests[source.uri] = resolved.toByteArray()
+        }
+        if (!changed && localFiles != null) return localFiles
+        return prepare(files, manifests, open)
+    }
+
+    private fun InputStream.readBytesBounded(buffer: ByteArray): Int {
+        var count = 0
+        while (count < buffer.size) {
+            val read = read(buffer, count, buffer.size - count)
+            if (read < 0) break
+            count += read
+        }
+        return count
+    }
+
     fun prepare(
         sources: List<RomSource>,
+        open: (String) -> InputStream?,
+    ): List<File> = prepare(sources, emptyMap(), open)
+
+    private fun prepare(
+        sources: List<RomSource>,
+        manifests: Map<String, ByteArray>,
         open: (String) -> InputStream?,
     ): List<File> {
         val directory = File(root, cacheKey(sources))
@@ -34,7 +82,16 @@ internal class GameCache(private val root: File) {
                 throw IOException("Invalid game file name")
             }
             val target = File(directory, name)
-            if (target.isFile && source.validLength(target.length())) {
+            val manifest = manifests[source.uri]
+            // A pre-fix cache may contain a wrong-case reference of exactly the same length.
+            if (manifest != null) {
+                val normalized = source.copy(size = manifest.size.toLong())
+                if (target.isFile && target.length() == normalized.size && target.readBytes().contentEquals(manifest)) {
+                    target.setLastModified(System.currentTimeMillis())
+                } else {
+                    copyToCache(normalized, target) { manifest.inputStream() }
+                }
+            } else if (target.isFile && source.validLength(target.length())) {
                 // Explicit recency also works on Android filesystems with access times disabled.
                 target.setLastModified(System.currentTimeMillis())
             } else {
@@ -110,6 +167,7 @@ internal class GameCache(private val root: File) {
     }
 
     private companion object {
+        const val MAX_MANIFEST_SIZE = 1024 * 1024
         const val BUFFER_SIZE = 64 * 1024
     }
 }

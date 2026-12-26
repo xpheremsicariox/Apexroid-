@@ -153,6 +153,7 @@ private fun controllerDisplayName(id: TouchControllerID): String =
         TouchControllerID.PSP -> "PSP pad"
         TouchControllerID.N64 -> "Nintendo 64 pad"
         TouchControllerID.GAMECUBE -> "GameCube pad"
+        TouchControllerID.DREAMCAST -> "Dreamcast pad"
         TouchControllerID.NINTENDO_3DS -> "Nintendo 3DS pad"
         TouchControllerID.GENESIS_3 -> "Genesis 3-button pad"
         TouchControllerID.GENESIS_6 -> "Genesis 6-button pad"

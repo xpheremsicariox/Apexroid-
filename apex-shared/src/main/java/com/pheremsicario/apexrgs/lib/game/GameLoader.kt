@@ -49,6 +49,18 @@ import java.nio.ByteBuffer
 
 private const val MAX_CUE_BYTES = 64 * 1024
 
+/**
+ * Flycast discs whose manifest references sibling files must load
+ * from the cache as real files; single-file containers may direct
+ * load through the VFS. Other cores are unaffected.
+ */
+internal fun flycastRequiresCacheRoute(
+    coreID: CoreID,
+    fileName: String,
+): Boolean =
+    coreID == CoreID.FLYCAST &&
+        fileName.substringAfterLast('.', "").lowercase() in setOf("cue", "gdi", "m3u")
+
 class GameLoader(
     private val apexLibrary: ApexLibrary,
     private val statesManager: StatesManager,
@@ -135,7 +147,15 @@ class GameLoader(
                     }
 
                 // Wait until the save is readable before copying ROMs or opening virtual file descriptors.
-                val useVFS = systemCoreConfig.supportsLibretroVFS && directLoad
+                // Flycast manifest formats (CUE/GDI/M3U) reference sibling
+                // track files by name. Over SAF/VFS those names can miss
+                // (case, subdir, ./ prefix) and retro_load_game fails
+                // with error 1, so always cache-route them: real files
+                // side by side. Single-file CDI/CHD keep Direct Load.
+                val useVFS =
+                    systemCoreConfig.supportsLibretroVFS &&
+                        directLoad &&
+                        !flycastRequiresCacheRoute(systemCoreConfig.coreID, game.fileName)
                 val dataFiles = apexDatabase.dataFileDao().selectDataFilesForGame(game.id)
                 val originalFiles = apexLibrary.getGameFiles(game, dataFiles, useVFS)
                 rejectPs2DiscOnPs1Core(game, systemCoreConfig.coreID, originalFiles)
@@ -388,6 +408,13 @@ class GameLoader(
                 if (!File(root, "resources/GameIndex.yaml").isFile) {
                     throw GameLoaderException(GameLoaderError.LoadCore)
                 }
+            }
+            CoreID.FLYCAST -> {
+                // Stage user BIOS into system/dc; absent = HLE
+                // reios boot, never a load gate.
+                runCatching { biosManager.prepareDreamcastBios() }
+                    .onFailure { Timber.w(it, "Dreamcast BIOS staging failed; HLE boot") }
+                Unit
             }
             CoreID.DOLPHIN -> {
                 try {

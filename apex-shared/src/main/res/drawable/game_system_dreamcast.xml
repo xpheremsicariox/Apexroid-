@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="360"
+    android:viewportHeight="360">
+  <!-- Original Apex art: Dreamcast-style pad, analog stick top-left,
+       D-pad below it, A/B/X/Y diamond right, VMU window center.
+       No Sega logo or spiral trademark. -->
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:fillType="evenOdd"
+      android:pathData="M70,96Q180,72 290,96Q330,112 322,196Q316,282 272,290Q244,292 224,240L136,240Q116,292 88,290Q44,282 38,196Q30,112 70,96Z
+M96,138a24,24 0,1 0,0.1 0Z
+M84,196h16v-16h18v16h16v18h-16v16h-18v-16H84Z
+M262,128a17,17 0,1 0,0.1 0Z
+M302,168a17,17 0,1 0,0.1 0Z
+M262,208a17,17 0,1 0,0.1 0Z
+M222,168a17,17 0,1 0,0.1 0Z
+M150,118h60v44h-60Z
+M168,214h24v10h-24Z"/>
+</vector>

@@ -398,6 +398,11 @@ class ApexLibrary(
                         "Sony - PlayStation",
                         file.extensionlessName.substringAfterLast('/'),
                     )
+                SystemID.DREAMCAST ->
+                    LibretroArtwork.boxArt(
+                        "Sega - Dreamcast",
+                        file.extensionlessName.substringAfterLast('/'),
+                    )
                 else -> null
             },
         lastIndexedAt = startedAtMs,

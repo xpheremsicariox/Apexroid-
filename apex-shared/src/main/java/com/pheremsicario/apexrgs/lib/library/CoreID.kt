@@ -126,13 +126,18 @@ enum class CoreID(
         "Dolphin",
         "libdolphin_libretro_android.so",
     ),
+    FLYCAST(
+        "flycast",
+        "Flycast",
+        "libflycast_libretro_android.so",
+    ),
     ;
 
     val bundledInApp: Boolean
-        get() = this == PLAY || this == DOLPHIN || this == ARMSX2
+        get() = this == PLAY || this == DOLPHIN || this == ARMSX2 || this == FLYCAST
 
     val managesOwnSaves: Boolean
-        get() = this == PLAY || this == DOLPHIN
+        get() = this == PLAY || this == DOLPHIN || this == FLYCAST
 
     companion object {
         fun getAssetManager(coreID: CoreID): AssetsManager {

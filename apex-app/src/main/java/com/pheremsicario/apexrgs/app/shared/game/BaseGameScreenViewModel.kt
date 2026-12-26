@@ -42,6 +42,7 @@ import com.pheremsicario.apexrgs.app.shared.settings.PerformanceProfile
 import com.pheremsicario.apexrgs.common.longAnimationDuration
 import com.pheremsicario.apexrgs.lib.controller.ControllerConfig
 import com.pheremsicario.apexrgs.lib.core.CoreVariablesManager
+import com.pheremsicario.apexrgs.lib.core.FlycastOptions
 import com.pheremsicario.apexrgs.lib.core.PcsxRearmedOptions
 import com.pheremsicario.apexrgs.lib.game.GameLoader
 import com.pheremsicario.apexrgs.lib.library.GameSystem
@@ -554,7 +555,7 @@ class BaseGameScreenViewModel(
                             ApexMenuCoreOption(
                                 key = setting.key,
                                 title =
-                                    PcsxRearmedOptions.curatedTitle(setting.key)
+                                    curatedCoreOptionTitle(setting.key)
                                         ?: appContext.getString(setting.titleId),
                                 values = values,
                                 current = coreOption.variable.value,
@@ -563,7 +564,9 @@ class BaseGameScreenViewModel(
                                     systemCoreConfig.defaultSettings
                                         .firstOrNull { it.key == setting.key }
                                         ?.value,
-                                helpText = PcsxRearmedOptions.helpText(setting.key),
+                                helpText =
+                                    PcsxRearmedOptions.helpText(setting.key)
+                                        ?: FlycastOptions.helpText(setting.key),
                                 disabledReason = multitapDisabledReason(setting.key),
                             )
                         }
@@ -592,7 +595,7 @@ class BaseGameScreenViewModel(
                                 ApexMenuCoreOption(
                                     key = coreOption.variable.key,
                                     title =
-                                        PcsxRearmedOptions.curatedTitle(coreOption.variable.key)
+                                        curatedCoreOptionTitle(coreOption.variable.key)
                                             ?: coreOption.name
                                                 .trim()
                                                 .trimEnd(':')
@@ -609,7 +612,8 @@ class BaseGameScreenViewModel(
                                             .firstOrNull { it.key == coreOption.variable.key }
                                             ?.value,
                                     helpText =
-                                        PcsxRearmedOptions.helpText(coreOption.variable.key),
+                                        PcsxRearmedOptions.helpText(coreOption.variable.key)
+                                            ?: FlycastOptions.helpText(coreOption.variable.key),
                                     disabledReason =
                                         multitapDisabledReason(coreOption.variable.key),
                                 )
@@ -621,6 +625,9 @@ class BaseGameScreenViewModel(
             }
         }
     }
+
+    private fun curatedCoreOptionTitle(key: String): String? =
+        PcsxRearmedOptions.curatedTitle(key) ?: FlycastOptions.curatedTitle(key)
 
     /**
      * Persist a core option and apply it live, except restart-required
@@ -671,7 +678,14 @@ class BaseGameScreenViewModel(
         ) {
             viewModelScope.launch(Dispatchers.IO) {
                 runCatching {
-                    retroGameView.retroGameView?.updateVariables(Variable(key, value))
+                    // Use the same raw Flycast values on live updates and launch.
+                    val pushed =
+                        if (system.id == SystemID.DREAMCAST) {
+                            FlycastOptions.normalizeForCore(key, value)
+                        } else {
+                            value
+                        }
+                    retroGameView.retroGameView?.updateVariables(Variable(key, pushed))
                 }
             }
         }

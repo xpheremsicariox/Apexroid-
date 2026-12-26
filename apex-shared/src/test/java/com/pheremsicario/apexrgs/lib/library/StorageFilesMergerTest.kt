@@ -101,6 +101,69 @@ class StorageFilesMergerTest {
     }
 
     @Test
+    fun gdiTracksGroupWithQuotedAndBareNames() {
+        val files = listOf("game.gdi", "track01.bin", "track02.raw", "Track 03.bin")
+        val groups =
+            StorageFilesMerger.groupFiles(files, { it }) { name ->
+                when (name) {
+                    "game.gdi" ->
+                        "3\n1 0 4 2352 track01.bin 0\n" +
+                            "2 600 0 2352 track02.raw 0\n" +
+                            "3 45000 4 2352 \"Track 03.bin\" 0\n"
+                    else -> error("Unexpected read")
+                }.byteInputStream()
+            }
+        assertEquals(setOf("game.gdi"), groups.groups.keys)
+        assertEquals(
+            listOf("track01.bin", "track02.raw", "Track 03.bin"),
+            groups.groups["game.gdi"],
+        )
+        assertEquals(emptyList<BrokenManifest>(), groups.brokenManifests)
+    }
+
+    @Test
+    fun ambiguousTrackRequiresExactCase() {
+        val names = listOf("game.gdi", "Track.bin", "track.bin")
+
+        fun scan(track: String) =
+            StorageFilesMerger.groupFiles(names, { it }) {
+                "1\n1 0 4 2352 $track 0\n".byteInputStream()
+            }
+        assertEquals(listOf("Track.bin"), scan("Track.bin").groups["game.gdi"])
+        assertEquals(listOf("TRACK.BIN"), scan("TRACK.BIN").brokenManifests.single().missingReferences)
+        assertThrows(IOException::class.java) {
+            StorageFilesMerger.resolveManifest("gdi", "1\n1 0 4 2352 TRACK.BIN 0", names)
+        }
+    }
+
+    @Test
+    fun brokenGdiIsReportedWithMissingTrack() {
+        val result =
+            StorageFilesMerger.groupFiles(listOf("game.gdi", "track01.bin"), { it }) {
+                "2\n1 0 4 2352 track01.bin 0\n2 600 4 2352 track02.bin 0\n"
+                    .byteInputStream()
+            }
+        assertEquals(setOf("track01.bin"), result.groups.keys)
+        assertEquals(1, result.brokenManifests.size)
+        assertEquals(listOf("track02.bin"), result.brokenManifests[0].missingReferences)
+    }
+
+    @Test
+    fun m3uGroupsGdiDiscsWithTheirTracks() {
+        val files = listOf("game.m3u", "disc1.gdi", "track01.bin")
+        val groups =
+            StorageFilesMerger.groupFiles(files, { it }) { name ->
+                when (name) {
+                    "game.m3u" -> "disc1.gdi\n"
+                    "disc1.gdi" -> "1\n1 0 4 2352 track01.bin 0\n"
+                    else -> error("Unexpected read")
+                }.byteInputStream()
+            }
+        assertEquals(setOf("game.m3u"), groups.groups.keys)
+        assertEquals(listOf("disc1.gdi", "track01.bin"), groups.groups["game.m3u"])
+    }
+
+    @Test
     fun sharedTrackAppearsOncePerDisc() {
         val groups =
             StorageFilesMerger.groupFiles(listOf("a.cue", "b.cue", "shared.bin"), { it }) {

@@ -22,9 +22,10 @@ Core licensing reference: https://docs.libretro.com/development/licenses/
 Bundled core inventory: Stella, ProSystem, Handy, FCEUmm, Snes9x, Gambatte,
 mGBA, Genesis Plus GX, Mupen64Plus-Next, PCSX ReARMed, PPSSPP, FinalBurn Neo,
 MAME 2003-Plus, DeSmuME, melonDS, Beetle PCE Fast, Beetle NeoPop, Beetle Cygne,
-DOSBox Pure, Citra, Play! and Dolphin.
+DOSBox Pure, Citra, Play!, Dolphin and Flycast.
 Play!: Jean-Philip Desjardins and contributors; see Play.txt and PlayStation.md.
 Dolphin: Dolphin developers and contributors; https://github.com/libretro/dolphin
+Flycast: flyinghead and Flycast contributors, GPLv2; https://github.com/flyinghead/flycast (see Flycast-GPLv2.txt)
 Core projects and source links: see the supported systems in README.md and
 https://docs.libretro.com/development/licenses/.
 

@@ -98,6 +98,35 @@ class ApexControllerEngineTest {
             assertTrue("$id menu size", menu.sizeDp in 40f..44f)
         }
 
+        val dc = ApexSpecs.controls(TouchControllerID.DREAMCAST)
+        assertTrue(dc.any { it.motionSource == ApexMotionSource.LEFT_STICK })
+        assertTrue(dc.any { it.motionSource == ApexMotionSource.DPAD })
+        assertFalse(dc.any { it.motionSource == ApexMotionSource.RIGHT_STICK })
+        assertFalse(dc.any { it.keyCode == KeyEvent.KEYCODE_BUTTON_SELECT })
+        // Diamond: bottom A, right B, top Y, left X (Flycast
+        // RetroPad mapping DC A=B, B=A, X=Y, Y=X).
+        assertEquals(
+            KeyEvent.KEYCODE_BUTTON_B,
+            dc.single { it.id == "apex:btn:face-bottom" }.keyCode,
+        )
+        assertEquals("A", dc.single { it.id == "apex:btn:face-bottom" }.label)
+        assertEquals(
+            KeyEvent.KEYCODE_BUTTON_A,
+            dc.single { it.id == "apex:btn:face-right" }.keyCode,
+        )
+        assertEquals("B", dc.single { it.id == "apex:btn:face-right" }.label)
+        assertEquals("Y", dc.single { it.id == "apex:btn:face-top" }.label)
+        assertEquals("X", dc.single { it.id == "apex:btn:face-left" }.label)
+        assertEquals(
+            KeyEvent.KEYCODE_BUTTON_L2,
+            dc.single { it.id == "apex:btn:l" }.keyCode,
+        )
+        assertEquals(
+            KeyEvent.KEYCODE_BUTTON_R2,
+            dc.single { it.id == "apex:btn:r" }.keyCode,
+        )
+        assertTrue(dc.any { it.label == "START" })
+
         val dos = ApexSpecs.controls(TouchControllerID.DOS)
         assertTrue(dos.any { it.label == "⌨" })
     }

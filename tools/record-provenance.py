@@ -80,7 +80,7 @@ def audit(apk, native_report, output, inventory):
         if name == "play" and item["abi"] == "arm64-v8a":
             if item["sha256"] != record["known_sha256"]:
                 raise ValueError("Play! binary hash changed")
-        elif name == "dolphin":
+        elif name in ("dolphin", "flycast"):
             source = ROOT / "apex-app/src/main/jniLibs/arm64-v8a" / Path(item["file"]).name
             row["matches_prepared_binary"] = digest(source) == item["sha256"]
         else:

@@ -2,6 +2,7 @@ package com.pheremsicario.apexrgs.lib.storage.local
 
 import com.pheremsicario.apexrgs.lib.game.GameLoaderError
 import com.pheremsicario.apexrgs.lib.game.GameLoaderException
+import com.pheremsicario.apexrgs.lib.library.StorageFilesMerger
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -77,6 +78,62 @@ class GameCacheTest {
             }
         assertEquals(listOf("disc.cue", "track.bin"), files.map { it.name })
         assertEquals(files.first().parentFile, files.last().parentFile)
+    }
+
+    @Test
+    fun dreamcastPlaylistAndDiscPathsResolveToCachedSiblings() {
+        val original =
+            linkedMapOf(
+                "game.m3u" to "\uFEFF#EXTM3U\r\nsub/DISC.GDI\r\nsecond.cue\r\n",
+                "Disc.gdi" to "2\n1 0 4 2352 \"tracks\\TRACK 01.BIN\" 12\n2 600 0 2352 TRACK02.RAW 0\n",
+                "Track 01.bin" to "data",
+                "track02.raw" to "audio",
+                "Second.cue" to "REM OTHER.BIN\nFILE \"../OTHER.BIN\" BINARY\n  TRACK 01 MODE1/2352\n",
+                "other.bin" to "more data",
+            )
+        val groups =
+            StorageFilesMerger.groupFiles(original.keys.toList(), { it }) {
+                original.getValue(it).byteInputStream()
+            }
+        val names = listOf("game.m3u") + groups.groups.getValue("game.m3u")
+        val sources = names.map { RomSource(it, it, original.getValue(it).toByteArray().size.toLong(), 1) }
+        val files = cache.prepareDreamcast(sources) { original.getValue(it).byteInputStream() }
+        val dir = files.first().parentFile!!
+        assertEquals("#EXTM3U\r\nDisc.gdi\r\nSecond.cue\r\n", files.first().readText())
+        assertEquals(
+            "2\n1 0 4 2352 \"Track 01.bin\" 12\n2 600 0 2352 track02.raw 0\n",
+            dir.resolve("Disc.gdi").readText(),
+        )
+        assertEquals(
+            "REM OTHER.BIN\nFILE \"other.bin\" BINARY\n  TRACK 01 MODE1/2352\n",
+            dir.resolve("Second.cue").readText(),
+        )
+        assertEquals("audio", dir.resolve("track02.raw").readText())
+        val warm =
+            cache.prepareDreamcast(sources) {
+                assertTrue(it.endsWith(".m3u") || it.endsWith(".gdi") || it.endsWith(".cue"))
+                original.getValue(it).byteInputStream()
+            }
+        assertEquals(files, warm)
+    }
+
+    @Test
+    fun dreamcastLocalFilesStayUntouchedAndOldSameLengthCacheIsRepaired() {
+        val disc = folder.newFile("disc.gdi")
+        val track = folder.newFile("track.bin").apply { writeText("data") }
+        val good = "1\n1 0 4 2352 track.bin 0\n"
+        val bad = good.replace("track.bin", "TRACK.BIN")
+        disc.writeText(bad)
+        val local = listOf(disc, track)
+        val sources = local.map { RomSource(it.path, it.name, it.length(), 1) }
+        val open = { path: String -> local.single { it.path == path }.inputStream() }
+        val stale = cache.prepare(sources, open).first()
+        val staged = cache.prepareDreamcast(sources, local, open).first()
+        assertEquals(stale, staged)
+        assertEquals(good, staged.readText())
+        assertEquals(bad, disc.readText())
+        disc.writeText(good)
+        assertEquals(local, cache.prepareDreamcast(sources, local, open))
     }
 
     @Test

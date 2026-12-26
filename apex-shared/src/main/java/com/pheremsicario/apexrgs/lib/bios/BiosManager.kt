@@ -71,6 +71,44 @@ class BiosManager(private val directoriesManager: DirectoriesManager) {
         return available.isNotEmpty()
     }
 
+    /**
+     * Flycast expects BIOS/VMU under system/dc/. Stage a
+     * user-imported dc_boot.bin there; absent/invalid source
+     * prunes the staged copy so HLE (reios) takes over instead
+     * of a stale BIOS silently winning. dc_nvmem.bin and VMU
+     * saves are core-created and never touched. Returns true
+     * when a real BIOS is staged; false means HLE, never a
+     * load gate. No BIOS is bundled or downloaded.
+     */
+    fun prepareDreamcastBios(): Boolean {
+        val system = directoriesManager.getSystemDirectory()
+        val destination = File(system, "dc")
+        if (!destination.mkdirs() && !destination.isDirectory) return false
+        val catalog = SUPPORTED_BIOS.filter { it.systemID == SystemID.DREAMCAST }
+        var staged = false
+        for (bios in catalog) {
+            val source = File(system, bios.libretroFileName)
+            val target = File(destination, bios.libretroFileName)
+            if (!firmwareMatches(source, bios)) {
+                if (target.isFile) target.safeDelete()
+                continue
+            }
+            if (!firmwareMatches(target, bios)) {
+                val temporary = File.createTempFile("bios-", ".part", destination)
+                try {
+                    source.copyTo(temporary, overwrite = true)
+                    if (!firmwareMatches(temporary, bios) || !temporary.renameTo(target)) {
+                        throw IOException("Cannot stage Dreamcast BIOS")
+                    }
+                } finally {
+                    temporary.delete()
+                }
+            }
+            staged = true
+        }
+        return staged
+    }
+
     fun getMissingBiosFiles(
         coreConfig: SystemCoreConfig,
         game: Game,
@@ -97,7 +135,8 @@ class BiosManager(private val directoriesManager: DirectoriesManager) {
             .filter {
                 it.lastModified() < normalizeTimestamp(timestampMs) &&
                     !Ps1Bios.isManual(it) &&
-                    !Ps2Bios.isManual(it)
+                    !Ps2Bios.isManual(it) &&
+                    !File(it.parentFile, ".${it.name}.imported").isFile
             }
             .forEach {
                 Timber.d("Pruning old bios file: ${it.path}")
@@ -331,6 +370,12 @@ class BiosManager(private val directoriesManager: DirectoriesManager) {
                     "Nintendo DS ARM9",
                     SystemID.NDS,
                     "2AB23573",
+                ),
+                Bios(
+                    "dc_boot.bin",
+                    "E10C53C2F8B90BAB96EAD2D368858623",
+                    "Dreamcast BIOS (optional, HLE built in)",
+                    SystemID.DREAMCAST,
                 ),
                 Bios(
                     "firmware.bin",

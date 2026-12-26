@@ -25,6 +25,7 @@ import androidx.core.net.toUri
 import androidx.leanback.preference.LeanbackPreferenceFragment
 import com.pheremsicario.apexrgs.lib.R
 import com.pheremsicario.apexrgs.lib.library.EntryPresence
+import com.pheremsicario.apexrgs.lib.library.SystemID
 import com.pheremsicario.apexrgs.lib.library.classifyFileProbe
 import com.pheremsicario.apexrgs.lib.library.db.entity.DataFile
 import com.pheremsicario.apexrgs.lib.library.db.entity.Game
@@ -159,7 +160,11 @@ class LocalStorageProvider(
         dataFiles: List<DataFile>,
         allowVirtualFiles: Boolean,
     ): RomFiles {
-        return RomFiles.Standard(listOf(getGameRom(game)) + dataFiles.map { getDataFile(it) })
+        val files = listOf(getGameRom(game)) + dataFiles.map { getDataFile(it) }
+        if (game.systemId != SystemID.DREAMCAST.dbname || dataFiles.isEmpty()) return RomFiles.Standard(files)
+        val sources = files.map { RomSource(it.path, it.name, it.length(), it.lastModified()) }
+        val cache = GameCache(File(context.cacheDir, LOCAL_STORAGE_CACHE_SUBFOLDER))
+        return RomFiles.Standard(cache.prepareDreamcast(sources, files) { File(it).inputStream() })
     }
 
     override fun getInputStream(uri: Uri): InputStream {

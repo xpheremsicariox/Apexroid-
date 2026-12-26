@@ -1,5 +1,6 @@
 package com.pheremsicario.apexrgs.app.shared.game
 
+import com.pheremsicario.apexrgs.lib.core.FlycastOptions
 import com.pheremsicario.apexrgs.lib.core.PcsxRearmedOptions
 
 /** One real libretro core option surfaced inline in the rail menu. */
@@ -237,11 +238,14 @@ object ApexMenuCoreOptions {
 
     fun isRestartRequired(option: ApexMenuCoreOption): Boolean =
         PcsxRearmedOptions.isRestartRequired(option.key) ||
+            FlycastOptions.isRestartRequired(option.key) ||
             option.key in restartRequiredKeys ||
             matches(option, restartRequiredWords)
 
     fun isController(option: ApexMenuCoreOption): Boolean =
-        PcsxRearmedOptions.isPadTypeKey(option.key) || matches(option, controllerWords)
+        PcsxRearmedOptions.isPadTypeKey(option.key) ||
+            FlycastOptions.isControllerKey(option.key) ||
+            matches(option, controllerWords)
 
     private fun haystack(option: ApexMenuCoreOption): String = (option.key + " " + option.title).lowercase()
 
@@ -292,6 +296,23 @@ object ApexMenuCoreOptions {
                 option.key == PcsxRearmedOptions.INTERLACE_V2 ||
                 option.key == PcsxRearmedOptions.BOOTLOGO -> ApexFixGroup.DISPLAY
             PcsxRearmedOptions.isFrameskipKey(option.key) -> ApexFixGroup.SOFTWARE
+            // Curated Flycast keys land in their real groups.
+            option.key == FlycastOptions.HLE_BIOS ||
+                option.key == FlycastOptions.REGION ||
+                option.key == FlycastOptions.LANGUAGE ||
+                option.key == FlycastOptions.CABLE_TYPE ||
+                option.key == FlycastOptions.BROADCAST -> ApexFixGroup.HARDWARE
+            option.key == FlycastOptions.PER_CONTENT_VMUS -> ApexFixGroup.MEMORY
+            option.key == FlycastOptions.INTERNAL_RESOLUTION ||
+                option.key == FlycastOptions.ANISOTROPIC -> ApexFixGroup.UPSCALING
+            option.key == FlycastOptions.ALPHA_SORTING ||
+                option.key == FlycastOptions.WIDESCREEN_HACK ||
+                option.key == FlycastOptions.WIDESCREEN_CHEATS -> ApexFixGroup.DISPLAY
+            option.key == FlycastOptions.THREADED_RENDERING ||
+                option.key == FlycastOptions.ENABLE_DSP ||
+                option.key == FlycastOptions.SKIP_FRAME ||
+                option.key == FlycastOptions.FRAME_SKIPPING ||
+                option.key == FlycastOptions.GDROM_FAST_LOADING -> ApexFixGroup.SOFTWARE
             // Analog axis / stick / rumble options belong with the
             // controller, never under Display just because their key
             // contains "scale" (PPSSPP Analog Axis Scale did).

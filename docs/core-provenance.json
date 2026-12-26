@@ -197,6 +197,14 @@
       "commercial_restriction": false,
       "status": "unverified",
       "origin": "Mutable Android ARM64 nightly; Sys archive from separate mutable asset URL"
+    },
+    "flycast": {
+      "candidate_source": "https://git.libretro.com/libretro/flycast-upstream",
+      "source_revision": null,
+      "license_reference": "GPLv2 (reference)",
+      "commercial_restriction": false,
+      "status": "unverified",
+      "origin": "Libretro buildbot mutable nightly, hash-locked in tools/prepare-dolphin.py FLYCAST_SHA256 365c16471e0a8742358b442eaa9957615b468862c0cb5cd5abcc7bd1d38065a7; exact source revision unprovable, deliberate bump commits only"
     }
   }
 }

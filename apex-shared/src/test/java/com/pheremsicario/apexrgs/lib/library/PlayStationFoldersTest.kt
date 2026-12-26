@@ -27,6 +27,40 @@ class PlayStationFoldersTest {
         assertNull(detect("/ROMs/GameCube/Game.wbfs"))
         assertNull(detect("/ROMs/PS3/PS3UPDAT.PUP"))
         assertEquals(SystemID.PS2, detect("/ROMs/PlayStation 2/Game.cso"))
+        // Dreamcast exact aliases; sdc is Dreamcast, scd Sega CD.
+        assertEquals(SystemID.DREAMCAST, detect("/ROMs/dreamcast/Game.chd"))
+        assertEquals(SystemID.DREAMCAST, detect("/ROMs/Sega Dreamcast/Game.cue"))
+        assertEquals(SystemID.DREAMCAST, detect("/ROMs/sdc/Game.m3u"))
+        assertEquals(SystemID.DREAMCAST, detect("/ROMs/dc/Game.gdi"))
+        assertEquals(SystemID.SEGACD, detect("/ROMs/scd/Game.cue"))
+        // Shared containers stay folder-gated; ISO/BIN never DC.
+        assertNull(detect("/ROMs/Game.chd"))
+        assertNull(detect("/ROMs/dreamcast/Game.iso"))
+        assertNull(detect("/ROMs/dreamcast/Game.bin"))
+        assertNull(detect("/ROMs/dc backups/Game.chd"))
+    }
+
+    @Test
+    fun dreamcastSystemConfigIsFlycastArm64() {
+        val system = GameSystem.findById("dreamcast")
+        val config = system.systemCoreConfigs.single()
+        assertEquals(CoreID.FLYCAST, config.coreID)
+        assertTrue(CoreID.FLYCAST.bundledInApp)
+        assertTrue(CoreID.FLYCAST.managesOwnSaves)
+        assertEquals(setOf("arm64-v8a"), config.supportedOnlyArchitectures)
+        assertEquals(listOf("gdi", "cdi"), system.uniqueExtensions)
+        assertEquals(listOf("gdi", "cdi", "chd", "cue", "m3u"), system.supportedExtensions)
+        assertFalse(system.scanOptions.scanByFilename)
+        assertFalse(system.hasMultiDiskSupport)
+        assertEquals(4, config.controllerConfigs.size)
+        assertEquals(
+            "enabled",
+            config.defaultSettings.single { it.key == "reicast_hle_bios" }.value,
+        )
+        assertEquals(
+            "VMU A1",
+            config.defaultSettings.single { it.key == "reicast_per_content_vmus" }.value,
+        )
     }
 
     @Test

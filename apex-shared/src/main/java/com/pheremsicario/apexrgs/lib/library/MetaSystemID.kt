@@ -123,6 +123,11 @@ enum class MetaSystemID(val titleResId: Int, val imageResId: Int, val systemIDs:
         R.drawable.game_system_gamecube,
         listOf(SystemID.GAMECUBE),
     ),
+    DREAMCAST(
+        R.string.game_system_title_dreamcast,
+        R.drawable.game_system_dreamcast,
+        listOf(SystemID.DREAMCAST),
+    ),
     ;
 
     fun color(): Int {
@@ -159,6 +164,7 @@ enum class MetaSystemID(val titleResId: Int, val imageResId: Int, val systemIDs:
                 SystemID.WSC -> WS
                 SystemID.NINTENDO_3DS -> NINTENDO_3DS
                 SystemID.GAMECUBE -> GAMECUBE
+                SystemID.DREAMCAST -> DREAMCAST
             }
         }
     }

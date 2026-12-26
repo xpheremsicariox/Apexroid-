@@ -2,4 +2,5 @@
     <string name="ps2_invalid_disc">This image is not a readable PlayStation 2 disc. Use a verified PS2 ISO, BIN, CUE, CHD, CSO or ISZ. PS1 discs and BIOS dumps cannot be launched as PS2 games.</string>
     <string name="ps2_disc_indexed_as_ps1">This is a PlayStation 2 disc that was indexed as PlayStation 1. It has been moved to PlayStation 2 — launch it again to use the PS2 core.</string>
     <string name="ps2_boot_diagnostic">PS2 startup: video %1$d, audio %2$d, pixel check %3$d. If the screen stays black, report these values.</string>
+    <string name="dreamcast_boot_diagnostic">Dreamcast startup: video %1$d, audio %2$d, pixel check %3$d. If the screen stays black, report these values.</string>
 </resources>

@@ -23,6 +23,7 @@ import androidx.annotation.StringRes
 import com.pheremsicario.apexrgs.lib.R
 import com.pheremsicario.apexrgs.lib.controller.ControllerConfig
 import com.pheremsicario.apexrgs.lib.core.CoreVariable
+import com.pheremsicario.apexrgs.lib.core.FlycastOptions
 import com.pheremsicario.apexrgs.touchinput.radial.settings.TouchControllerID
 import java.util.Locale
 
@@ -112,6 +113,108 @@ data class GameSystem(
                         ExposedSetting("dolphin_sync_gpu", R.string.setting_gamecube_sync_gpu),
                     ),
                 statesSupported = false,
+                skipDuplicateFrames = false,
+                supportedOnlyArchitectures = setOf("arm64-v8a"),
+            )
+        }
+
+        private fun dreamcastCore(): SystemCoreConfig {
+            val pad =
+                ControllerConfig(
+                    name = "dreamcast",
+                    displayName = R.string.controller_dreamcast,
+                    touchControllerID = TouchControllerID.DREAMCAST,
+                    allowTouchRotation = true,
+                    libretroDescriptor = null,
+                    libretroId = 1,
+                )
+            return SystemCoreConfig(
+                coreID = CoreID.FLYCAST,
+                controllerConfigs =
+                    hashMapOf(
+                        0 to arrayListOf(pad),
+                        1 to arrayListOf(pad),
+                        2 to arrayListOf(pad),
+                        3 to arrayListOf(pad),
+                    ),
+                // HLE first boot: no BIOS needed or supplied.
+                // Per-content VMU A1 isolates each game's VMU;
+                // digital triggers match touch L/R full pulls;
+                // purupuru rumble on. Explicit options win.
+                defaultSettings =
+                    listOf(
+                        CoreVariable(FlycastOptions.HLE_BIOS, "enabled"),
+                        CoreVariable(FlycastOptions.PER_CONTENT_VMUS, "VMU A1"),
+                        CoreVariable(FlycastOptions.DIGITAL_TRIGGERS, "enabled"),
+                        CoreVariable(FlycastOptions.PORT1_SLOT2, "Purupuru"),
+                        CoreVariable(FlycastOptions.INTERNAL_RESOLUTION, "640x480"),
+                        CoreVariable(FlycastOptions.THREADED_RENDERING, "enabled"),
+                    ),
+                exposedSettings =
+                    listOf(
+                        ExposedSetting(FlycastOptions.HLE_BIOS, R.string.setting_flycast_hle_bios),
+                        ExposedSetting(
+                            FlycastOptions.INTERNAL_RESOLUTION,
+                            R.string.setting_flycast_internal_resolution,
+                        ),
+                        ExposedSetting(FlycastOptions.ALPHA_SORTING, R.string.setting_flycast_alpha_sorting),
+                        ExposedSetting(
+                            FlycastOptions.ANISOTROPIC,
+                            R.string.setting_flycast_anisotropic,
+                        ),
+                        ExposedSetting(FlycastOptions.ENABLE_DSP, R.string.setting_flycast_enable_dsp),
+                        ExposedSetting(
+                            FlycastOptions.THREADED_RENDERING,
+                            R.string.setting_flycast_threaded_rendering,
+                        ),
+                    ),
+                exposedAdvancedSettings =
+                    listOf(
+                        ExposedSetting(FlycastOptions.REGION, R.string.setting_flycast_region),
+                        ExposedSetting(FlycastOptions.LANGUAGE, R.string.setting_flycast_language),
+                        ExposedSetting(FlycastOptions.CABLE_TYPE, R.string.setting_flycast_cable_type),
+                        ExposedSetting(FlycastOptions.BROADCAST, R.string.setting_flycast_broadcast),
+                        ExposedSetting(
+                            FlycastOptions.PER_CONTENT_VMUS,
+                            R.string.setting_flycast_per_content_vmus,
+                        ),
+                        ExposedSetting(
+                            FlycastOptions.WIDESCREEN_CHEATS,
+                            R.string.setting_flycast_widescreen_cheats,
+                        ),
+                        ExposedSetting(
+                            FlycastOptions.WIDESCREEN_HACK,
+                            R.string.setting_flycast_widescreen_hack,
+                        ),
+                        ExposedSetting(FlycastOptions.SKIP_FRAME, R.string.setting_flycast_skip_frame),
+                        ExposedSetting(
+                            FlycastOptions.FRAME_SKIPPING,
+                            R.string.setting_flycast_frame_skipping,
+                        ),
+                        ExposedSetting(
+                            FlycastOptions.GDROM_FAST_LOADING,
+                            R.string.setting_flycast_gdrom_fast_loading,
+                        ),
+                        ExposedSetting(
+                            FlycastOptions.ANALOG_DEADZONE,
+                            R.string.setting_flycast_analog_deadzone,
+                        ),
+                        ExposedSetting(
+                            FlycastOptions.TRIGGER_DEADZONE,
+                            R.string.setting_flycast_trigger_deadzone,
+                        ),
+                        ExposedSetting(
+                            FlycastOptions.DIGITAL_TRIGGERS,
+                            R.string.setting_flycast_digital_triggers,
+                        ),
+                        ExposedSetting(
+                            FlycastOptions.PORT1_SLOT2,
+                            R.string.setting_flycast_enable_purupuru,
+                        ),
+                    ),
+                statesSupported = true,
+                rumbleSupported = true,
+                supportsLibretroVFS = true,
                 skipDuplicateFrames = false,
                 supportedOnlyArchitectures = setOf("arm64-v8a"),
             )
@@ -1410,6 +1513,31 @@ data class GameSystem(
                             scanByPathAndSupportedExtensions = false,
                         ),
                     fastForwardSupport = false,
+                ),
+                GameSystem(
+                    SystemID.DREAMCAST,
+                    "Sega - Dreamcast",
+                    R.string.game_system_title_dreamcast,
+                    R.string.game_system_abbr_dreamcast,
+                    listOf(dreamcastCore()),
+                    // GDI/CDI are Dreamcast-only here and identify
+                    // anywhere. CHD/CUE/M3U are shared disc
+                    // containers: folder-gated (dreamcast/sdc/dc)
+                    // so a PS1/Sega CD disc never misfiles. ISO/BIN/
+                    // ELF/ZIP are not accepted phase 1.
+                    uniqueExtensions = listOf("gdi", "cdi"),
+                    supportedExtensions = listOf("gdi", "cdi", "chd", "cue", "m3u"),
+                    scanOptions =
+                        ScanOptions(
+                            scanByFilename = false,
+                            scanByUniqueExtension = true,
+                            scanByPathAndFilename = false,
+                            scanByPathAndSupportedExtensions = true,
+                        ),
+                    // Multi-disc swap UI unverified for Flycast:
+                    // disc 1 only, honestly, until phone proof.
+                    hasMultiDiskSupport = false,
+                    fastForwardSupport = true,
                 ),
                 GameSystem(
                     SystemID.NINTENDO_3DS,

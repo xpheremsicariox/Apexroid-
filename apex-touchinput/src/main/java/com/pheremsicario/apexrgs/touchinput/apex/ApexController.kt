@@ -166,6 +166,14 @@ private fun consoleSkin(
                 "X", "Y" -> SkinGrey
                 else -> SkinDark
             }
+        TouchControllerID.DREAMCAST ->
+            when (label) {
+                "A" -> PadSkin(Color(0xE6D63A31), ApexWhite)
+                "B" -> PadSkin(Color(0xE62E6FDB), ApexWhite)
+                "X" -> PadSkin(Color(0xE6E9B93C), Color(0xFF1B1B20))
+                "Y" -> PadSkin(Color(0xE63FAE6A), ApexWhite)
+                else -> SkinDark
+            }
         TouchControllerID.GENESIS_3,
         TouchControllerID.GENESIS_6,
         ->

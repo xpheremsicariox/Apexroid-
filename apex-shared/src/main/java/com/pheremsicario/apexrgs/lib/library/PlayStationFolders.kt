@@ -26,6 +26,11 @@ internal object PlayStationFolders {
                     "nintendo gamecube (gc)", "gamecube (gc)", "nintendo game cube",
                     -> SystemID.GAMECUBE
                     "segacd", "sega cd", "mega cd", "mega-cd", "scd" -> SystemID.SEGACD
+                    // Exact folder names only: "dc" as a substring
+                    // would false-positive half the library, and
+                    // sdc (Dreamcast) must never collapse into
+                    // scd (Sega CD).
+                    "dreamcast", "sega dreamcast", "sdc", "dc" -> SystemID.DREAMCAST
                     "sg-1000", "sg1000", "master system", "sms" -> SystemID.SMS
                     else -> continue
                 }

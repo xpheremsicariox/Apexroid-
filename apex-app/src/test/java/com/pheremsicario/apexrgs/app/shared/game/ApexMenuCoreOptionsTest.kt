@@ -170,6 +170,27 @@ class ApexMenuCoreOptionsTest {
     }
 
     @Test
+    fun flycastOptionsClassifyAndRestartCorrectly() {
+        val hle = option("reicast_hle_bios", "HLE BIOS", "enabled")
+        val res = option("reicast_internal_resolution", "Internal resolution", "640x480")
+        val vmu = option("reicast_per_content_vmus", "VMU per game", "VMU A1")
+        val alpha = option("reicast_alpha_sorting", "Alpha sorting", "per-strip (fast, least accurate)")
+        val deadzone = option("reicast_analog_stick_deadzone", "Analog stick deadzone", "15%")
+        val purupuru = option("reicast_device_port1_slot2", "Controller 1 accessory", "Purupuru")
+        assertTrue(ApexMenuCoreOptions.isRestartRequired(hle))
+        assertTrue(ApexMenuCoreOptions.isRestartRequired(res))
+        assertTrue(ApexMenuCoreOptions.isRestartRequired(vmu))
+        assertFalse(ApexMenuCoreOptions.isRestartRequired(alpha))
+        assertEquals(ApexFixGroup.HARDWARE, ApexMenuCoreOptions.fixGroup(hle))
+        assertEquals(ApexFixGroup.MEMORY, ApexMenuCoreOptions.fixGroup(vmu))
+        assertEquals(ApexFixGroup.UPSCALING, ApexMenuCoreOptions.fixGroup(res))
+        assertEquals(ApexFixGroup.DISPLAY, ApexMenuCoreOptions.fixGroup(alpha))
+        assertTrue(ApexMenuCoreOptions.isController(deadzone))
+        assertTrue(ApexMenuCoreOptions.isController(purupuru))
+        assertFalse(ApexMenuCoreOptions.isDisplay(deadzone))
+    }
+
+    @Test
     fun psxPadTypeRowsHiddenDuplicateControl() {
         // Pad1/2 type is synced from the Controller tab chips;
         // the duplicate core rows buried in Fixes > GameDB are

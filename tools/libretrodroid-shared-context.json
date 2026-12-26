@@ -21,6 +21,14 @@
         [
           "    bool useHWAcceleration = false;",
           "    bool useHWAcceleration = false;\n    bool useSharedContext = false;"
+        ],
+        [
+          "    bool isUseSharedContext() const;",
+          "    bool isUseSharedContext() const;\n    void setForceSharedContext(bool value);"
+        ],
+        [
+          "    bool useSharedContext = false;",
+          "    bool useSharedContext = false;\n    bool forceSharedContext = false;"
         ]
       ]
     },
@@ -46,9 +54,13 @@
         [
           "    useHWAcceleration = true;\n    useDepth = hw_render_callback->depth;",
           "    // Vulkan requires a separate frontend device/negotiation implementation.\n    // Never report a successful Vulkan context when only GLES is available.\n    if (!hw_render_callback || hw_render_callback->context_type == RETRO_HW_CONTEXT_VULKAN) {\n        LOGE(\"Unsupported hardware render context\");\n        return false;\n    }\n    useHWAcceleration = true;\n    useDepth = hw_render_callback->depth;"
+        ],
+        [
+          "    useSharedContext = false;",
+          "    useSharedContext = false;\n    forceSharedContext = false;"
         ]
       ],
-      "append": "\n\nbool Environment::isUseSharedContext() const {\n    return useHWAcceleration && useSharedContext;\n}\n"
+      "append": "\n\nvoid Environment::setForceSharedContext(bool value) {\n    forceSharedContext = value;\n}\n\nbool Environment::isUseSharedContext() const {\n    // Flycast never sends SET_HW_SHARED_CONTEXT; without a\n    // separate core context its GL state pollutes the frontend\n    // quad draw and CDI presents black. Force it per-core.\n    return useHWAcceleration && (useSharedContext || forceSharedContext);\n}\n"
     },
     {
       "path": "libretrodroid/src/main/cpp/libretrodroid.h",
@@ -100,6 +112,14 @@
         [
           "    bool dirtyVideo = false;",
           "    bool dirtyVideo = false;\n    bool coreInitialized = false;\n    bool gameLoaded = false;\n    bool hardwareContextReady = false;"
+        ],
+        [
+          "    unsigned getPlayAudioFrames() const { return playAudioFrames.load(); }",
+          "    unsigned getPlayAudioFrames() const { return playAudioFrames.load(); }\n    int getFlycastVideoProbe() const { return flycastVideoProbe.load(); }\n    unsigned getFlycastAudioFrames() const { return flycastAudioFrames.load(); }\n    unsigned getFlycastDupeFrames() const { return flycastDupeFrames.load(); }"
+        ],
+        [
+          "    bool isPlayCore = false;",
+          "    bool isPlayCore = false;\n    bool isFlycastCore = false;\n    std::atomic<int> flycastVideoProbe{0};\n    std::atomic<unsigned> flycastAudioFrames{0};\n    std::atomic<unsigned> flycastDupeFrames{0};\n    unsigned flycastProbeAt = 0;\n    unsigned flycastWidth = 0;\n    unsigned flycastHeight = 0;"
         ]
       ]
     },
@@ -277,6 +297,42 @@
         [
           "        } else if (sharedContext && sharedFramePending) {\n            glFinish();",
           "        } else if (sharedContext && (sharedFramePending || isPlayCore)) {\n            // A core may issue GL commands without submitting a video callback.\n            glFinish();"
+        ],
+        [
+          "    playWidth = playHeight = 0;",
+          "    playWidth = playHeight = 0;\n    flycastVideoProbe.store(0);\n    flycastAudioFrames.store(0);\n    flycastDupeFrames.store(0);\n    flycastProbeAt = 0;\n    flycastWidth = flycastHeight = 0;"
+        ],
+        [
+          "    isPlayCore = soFilePath.find(\"play_libretro\") != std::string::npos;",
+          "    isPlayCore = soFilePath.find(\"play_libretro\") != std::string::npos;\n    isFlycastCore = soFilePath.find(\"flycast_libretro\") != std::string::npos;"
+        ],
+        [
+          "    Environment::getInstance().setEnableMicrophone(enableMicrophone);",
+          "    Environment::getInstance().setEnableMicrophone(enableMicrophone);\n    Environment::getInstance().setForceSharedContext(isFlycastCore);"
+        ],
+        [
+          "    if (sharedContext && isPlayCore) glFinish();",
+          "    if (sharedContext && (isPlayCore || isFlycastCore)) glFinish();"
+        ],
+        [
+          "            if (useDolphinGpuFences || isPlayCore) emulatedFrames.fetch_add(1, std::memory_order_relaxed);",
+          "            if (useDolphinGpuFences || isPlayCore || isFlycastCore) emulatedFrames.fetch_add(1, std::memory_order_relaxed);"
+        ],
+        [
+          "        } else if (sharedContext && (sharedFramePending || isPlayCore)) {",
+          "        } else if (sharedContext && (sharedFramePending || isPlayCore || isFlycastCore)) {"
+        ],
+        [
+          "                if (sharedFrameWidth != playWidth || sharedFrameHeight != playHeight) {\n                    playWidth = sharedFrameWidth;\n                    playHeight = sharedFrameHeight;\n                    video->updateRendererSize(playWidth, playHeight);\n                }\n            }\n        }",
+          "                if (sharedFrameWidth != playWidth || sharedFrameHeight != playHeight) {\n                    playWidth = sharedFrameWidth;\n                    playHeight = sharedFrameHeight;\n                    video->updateRendererSize(playWidth, playHeight);\n                }\n            }\n            if (isFlycastCore) {\n                const auto count = submittedVideoFrames.load();\n                if (flycastVideoProbe.load() != 2 && count > 2 &&\n                    (flycastProbeAt == 0 || count - flycastProbeAt >= 120)) {\n                    flycastProbeAt = count;\n                    flycastVideoProbe.store(video->probeVisiblePixels());\n                    LOGI(\"Flycast frame probe %d, video callbacks %u, dupe %u, audio frames %u\",\n                         flycastVideoProbe.load(), count, flycastDupeFrames.load(),\n                         flycastAudioFrames.load());\n                }\n                // Flycast reports actual dimensions in video callbacks\n                // (e.g. 853x480 widescreen vs 640x480 geometry). Apply\n                // a changed target before the next core frame.\n                if (sharedFrameWidth != flycastWidth || sharedFrameHeight != flycastHeight) {\n                    flycastWidth = sharedFrameWidth;\n                    flycastHeight = sharedFrameHeight;\n                    video->updateRendererSize(flycastWidth, flycastHeight);\n                }\n            }\n        }"
+        ],
+        [
+          "        if (data && width && height) {\n            const auto count = submittedVideoFrames.fetch_add(1);\n            if (isPlayCore && count < 3) LOGI(\"Play! video callback %u: %u x %u\", count + 1, width, height);\n        }\n        if (sharedContext && data == RETRO_HW_FRAME_BUFFER_VALID && width && height) {\n            sharedFrameWidth = width;\n            sharedFrameHeight = height;\n            sharedFramePending = true;\n            return;\n        }\n        if (sharedContext && !data) return;",
+          "        if (data && width && height) {\n            const auto count = submittedVideoFrames.fetch_add(1);\n            if (isPlayCore && count < 3) LOGI(\"Play! video callback %u: %u x %u\", count + 1, width, height);\n            if (isFlycastCore && count < 3) LOGI(\"Flycast video callback %u: %u x %u\", count + 1, width, height);\n        }\n        if (isFlycastCore && !data) flycastDupeFrames.fetch_add(1, std::memory_order_relaxed);\n        if (sharedContext && data == RETRO_HW_FRAME_BUFFER_VALID && width && height) {\n            sharedFrameWidth = width;\n            sharedFrameHeight = height;\n            sharedFramePending = true;\n            return;\n        }\n        if (sharedContext && !data) return;"
+        ],
+        [
+          "    if (isPlayCore && data && frames) playAudioFrames.fetch_add(static_cast<unsigned>(frames));",
+          "    if (isPlayCore && data && frames) playAudioFrames.fetch_add(static_cast<unsigned>(frames));\n    if (isFlycastCore && data && frames) flycastAudioFrames.fetch_add(static_cast<unsigned>(frames));"
         ]
       ]
     },
@@ -310,6 +366,10 @@
         [
           "    Renderer* renderer;",
           "    EGLContext ownerContext = eglGetCurrentContext();\n    std::unique_ptr<Renderer> renderer;"
+        ],
+        [
+          "    bool isDirty = false;",
+          "    bool isDirty = false;\n    bool hardwareAccelerated = false;\n    bool sharedContextPresent = false;"
         ]
       ]
     },
@@ -339,6 +399,14 @@
         [
           "void Video::updateAspectRatio(float aspectRatio) {",
           "Video::~Video() {\n    if (ownerContext != EGL_NO_CONTEXT && ownsCurrentContext()) {\n        for (const auto& shader : shadersChain) if (shader.gProgram) glDeleteProgram(shader.gProgram);\n    }\n}\n\nvoid Video::updateAspectRatio(float aspectRatio) {"
+        ],
+        [
+          "void Video::initializeRenderer(RenderingOptions renderingOptions) {",
+          "void Video::initializeRenderer(RenderingOptions renderingOptions) {\n    hardwareAccelerated = renderingOptions.hardwareAccelerated;\n    sharedContextPresent = renderingOptions.sharedContext != nullptr;"
+        ],
+        [
+          "void Video::renderFrame() {\n    if (skipDuplicateFrames && !isDirty) return;\n    isDirty = false;\n\n    glDisable(GL_DEPTH_TEST);\n",
+          "void Video::renderFrame() {\n    if (skipDuplicateFrames && !isDirty) return;\n    isDirty = false;\n\n    if (hardwareAccelerated && !sharedContextPresent) {\n        // Non-shared hardware cores (Flycast before forced shared\n        // context) leave GL state behind: leftover ARRAY_BUFFER\n        // turns our client-array vertex pointers into buffer\n        // offsets, scissor/viewport shrink the clear, masks and\n        // VAO/sampler bindings corrupt the quad. The frame then\n        // presents pure black while pad/menu still draw. Reset\n        // every piece of state this draw assumes, each frame.\n        glDisable(GL_DEPTH_TEST);\n        glDisable(GL_SCISSOR_TEST);\n        glDisable(GL_CULL_FACE);\n        glDisable(GL_BLEND);\n        glDisable(GL_STENCIL_TEST);\n        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);\n        glDepthMask(GL_TRUE);\n        glStencilMask(0xFF);\n        glFrontFace(GL_CCW);\n        glCullFace(GL_BACK);\n        glBlendFunc(GL_ONE, GL_ZERO);\n        glDepthFunc(GL_LESS);\n        glStencilFunc(GL_ALWAYS, 0, 0xFF);\n        glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);\n        glClearDepthf(1.0F);\n        glClearStencil(0);\n        glBindBuffer(GL_ARRAY_BUFFER, 0);\n        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);\n        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);\n        glUseProgram(0);\n        glActiveTexture(GL_TEXTURE0);\n        // VAO/sampler entry points are GLES3; resolve at runtime\n        // so the GLES2 frontend path still links.\n        using BindVertexArrayFn = void (*)(GLuint);\n        using BindSamplerFn = void (*)(GLuint, GLuint);\n        static const auto bindVertexArray = reinterpret_cast<BindVertexArrayFn>(\n            eglGetProcAddress(\"glBindVertexArray\"));\n        static const auto bindSampler = reinterpret_cast<BindSamplerFn>(\n            eglGetProcAddress(\"glBindSampler\"));\n        if (bindVertexArray) bindVertexArray(0);\n        if (bindSampler) {\n            bindSampler(0, 0);\n            bindSampler(1, 0);\n        }\n        glViewport(0, 0, videoLayout.getScreenWidth(), videoLayout.getScreenHeight());\n        glScissor(0, 0, videoLayout.getScreenWidth(), videoLayout.getScreenHeight());\n    }\n\n    glDisable(GL_DEPTH_TEST);\n"
         ]
       ]
     },
@@ -498,6 +566,10 @@
         [
           "JNIEXPORT jint JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_getEmulatedFrames(",
           "JNIEXPORT jint JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_getPlayVideoProbe(\n    JNIEnv* env, jclass obj\n) {\n    return LibretroDroid::getInstance().getPlayVideoProbe();\n}\n\nJNIEXPORT jint JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_getPlayAudioFrames(\n    JNIEnv* env, jclass obj\n) {\n    return static_cast<jint>(LibretroDroid::getInstance().getPlayAudioFrames());\n}\n\nJNIEXPORT jint JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_getEmulatedFrames("
+        ],
+        [
+          "JNIEXPORT jint JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_getPlayVideoProbe(",
+          "JNIEXPORT jint JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_getFlycastVideoProbe(\n    JNIEnv* env, jclass obj\n) {\n    return LibretroDroid::getInstance().getFlycastVideoProbe();\n}\n\nJNIEXPORT jint JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_getFlycastAudioFrames(\n    JNIEnv* env, jclass obj\n) {\n    return static_cast<jint>(LibretroDroid::getInstance().getFlycastAudioFrames());\n}\n\nJNIEXPORT jint JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_getFlycastDupeFrames(\n    JNIEnv* env, jclass obj\n) {\n    return static_cast<jint>(LibretroDroid::getInstance().getFlycastDupeFrames());\n}\n\nJNIEXPORT jint JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_getPlayVideoProbe("
         ]
       ]
     },
@@ -528,6 +600,10 @@
         [
           "    public static native float getNominalFps();",
           "    public static native float getNominalFps();\n    public static native int getPlayVideoProbe();\n    public static native int getPlayAudioFrames();"
+        ],
+        [
+          "    public static native int getPlayAudioFrames();",
+          "    public static native int getPlayAudioFrames();\n    public static native int getFlycastVideoProbe();\n    public static native int getFlycastAudioFrames();\n    public static native int getFlycastDupeFrames();"
         ]
       ]
     },
@@ -738,14 +814,22 @@
         ]
       ]
     },
-{
-        "path": "libretrodroid/src/main/cpp/vfs/vfs.cpp",
-        "replacements": [
-            [
-                "    int duplicateFD = dup(virtualFile->getFD());\n    FILE* file = fdopen(duplicateFD, \"rb\");\n    size_t size = Utils::getFileSize(file);\n\n    LOGV(\"VFS Virtual file size: %i\", size);\n\n    stream->fd = duplicateFD;\n    stream->hints = hints;",
-                "    // Sole ownership: fdopen takes over the dup, so stream->fp\n    // owns it and stream->fd must stay -1. Storing the same\n    // number in both made libretro-common close it twice\n    // (fclose, then close(fd)); under Android 17 fdsan that\n    // aborts when the number is reused by a tagged fd between\n    // the two closes (MK4 CUE fresh-launch crash 2026-12-25).\n    int duplicateFD = dup(virtualFile->getFD());\n    if (duplicateFD < 0) {\n        delete stream;\n        return nullptr;\n    }\n    FILE* file = fdopen(duplicateFD, \"rb\");\n    if (file == nullptr) {\n        ::close(duplicateFD);\n        delete stream;\n        return nullptr;\n    }\n    size_t size = Utils::getFileSize(file);\n\n    LOGV(\"VFS Virtual file size: %i\", size);\n\n    stream->fd = -1;\n    // Clear RFILE_HINT_UNBUFFERED (1 << 8): this stream is\n    // buffered through fp, and every libretro-common branch\n    // must use fp (close via fclose only), never the raw fd.\n    // ::close above: unqualified close is VFS::close(stream).\n    stream->hints = hints & ~(1u << 8);"
-            ]
+    {
+      "path": "libretrodroid/src/main/cpp/vfs/vfs.cpp",
+      "replacements": [
+        [
+          "    int duplicateFD = dup(virtualFile->getFD());\n    FILE* file = fdopen(duplicateFD, \"rb\");\n    size_t size = Utils::getFileSize(file);\n\n    LOGV(\"VFS Virtual file size: %i\", size);\n\n    stream->fd = duplicateFD;\n    stream->hints = hints;",
+          "    // Sole ownership: fdopen takes over the dup, so stream->fp\n    // owns it and stream->fd must stay -1. Storing the same\n    // number in both made libretro-common close it twice\n    // (fclose, then close(fd)); under Android 17 fdsan that\n    // aborts when the number is reused by a tagged fd between\n    // the two closes (MK4 CUE fresh-launch crash 2026-12-25).\n    int duplicateFD = dup(virtualFile->getFD());\n    if (duplicateFD < 0) {\n        delete stream;\n        return nullptr;\n    }\n    FILE* file = fdopen(duplicateFD, \"rb\");\n    if (file == nullptr) {\n        ::close(duplicateFD);\n        delete stream;\n        return nullptr;\n    }\n    size_t size = Utils::getFileSize(file);\n\n    LOGV(\"VFS Virtual file size: %i\", size);\n\n    stream->fd = -1;\n    // Clear RFILE_HINT_UNBUFFERED (1 << 8): this stream is\n    // buffered through fp, and every libretro-common branch\n    // must use fp (close via fclose only), never the raw fd.\n    // ::close above: unqualified close is VFS::close(stream).\n    stream->hints = hints & ~(1u << 8);"
+        ],
+        [
+          "#include <optional>",
+          "#include <optional>\n#include <cctype>\n#include <string>"
+        ],
+        [
+          "VFSFile* VFS::findVirtualFile(const char *path) {\n    for (auto& virtualFile : virtualFiles) {\n        if (strcmp(path, virtualFile.getFileName().data()) == 0) {\n            return &virtualFile;\n        }\n    }\n    return nullptr;\n}",
+          "namespace {\n\n// Manifest-referenced tracks arrive as the core builds them:\n// exact name, different case, subdir/ or ./ prefixes, backslashes.\n// Scanner grouping is case/basename based, so VFS lookup must be\n// too, or Flycast CUE/GDI load fails on a referenced BIN miss.\nstd::string normalizedBasename(const char *path) {\n    std::string value = path == nullptr ? \"\" : path;\n    for (auto& ch : value) {\n        if (ch == '\\\\') ch = '/';\n    }\n    const auto slash = value.find_last_of('/');\n    if (slash != std::string::npos) value = value.substr(slash + 1);\n    for (auto& ch : value) {\n        ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));\n    }\n    return value;\n}\n\n} // namespace\n\nVFSFile* VFS::findVirtualFile(const char *path) {\n    for (auto& virtualFile : virtualFiles) {\n        if (strcmp(path, virtualFile.getFileName().data()) == 0) {\n            return &virtualFile;\n        }\n    }\n    const auto wanted = normalizedBasename(path);\n    if (!wanted.empty()) {\n        for (auto& virtualFile : virtualFiles) {\n            if (normalizedBasename(virtualFile.getFileName().data()) == wanted) {\n                return &virtualFile;\n            }\n        }\n    }\n    if (!virtualFiles.empty()) {\n        LOGD(\"VFS virtual file miss: %s (%zu virtual files)\", path, virtualFiles.size());\n    }\n    return nullptr;\n}"
         ]
+      ]
     }
   ],
   "additions": [

@@ -31,7 +31,12 @@ class CoreVariablesManager(
             } else {
                 defaultMap
             }
-        val merged = defaults + custom
+        val merged =
+            if (systemCoreConfig.coreID == CoreID.FLYCAST) {
+                defaults + FlycastOptions.migrateKeys(custom)
+            } else {
+                defaults + custom
+            }
         // Play! exposes exactly three variables. Saved cv_ps2_* keys
         // from older builds/menus can carry unknown keys or values
         // the core never advertised (booleans stored as
@@ -54,6 +59,7 @@ class CoreVariablesManager(
                         PcsxRearmedOptions.sanitize(merged, defaultMap),
                         resolveSelectedPadName(systemID, systemCoreConfig, gameKey),
                     )
+                CoreID.FLYCAST -> FlycastOptions.sanitize(merged, defaultMap)
                 else -> merged
             }
         if (systemCoreConfig.coreID == CoreID.DOLPHIN) {
